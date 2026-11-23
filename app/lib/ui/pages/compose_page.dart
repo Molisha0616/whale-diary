@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../models/entry.dart';
 import '../../models/entry_media.dart';
+import '../../services/fish_service.dart';
 import '../../services/media_service.dart';
 import '../widgets/voice_sheet.dart';
 import '../../store/app_db.dart';
@@ -145,12 +146,19 @@ class _ComposePageState extends State<ComposePage> {
     if (_saving) return;
     setState(() => _saving = true);
 
+    final type = _type;
     final entryId = await AppDb.instance.insertEntry(Entry(
       day: DateFormat('yyyy-MM-dd').format(widget.day),
       createdAt: DateTime.now().millisecondsSinceEpoch,
       body: text,
-      type: _type,
+      type: type,
     ));
+    // 发布那一刻只掷骰排待办，不调接口
+    try {
+      await FishService.instance.scheduleForEntry(entryId, type);
+    } catch (_) {
+      // 排不上不挡发布
+    }
 
     for (final x in _photos) {
       final path = await MediaService.instance.importPhoto(x.path);

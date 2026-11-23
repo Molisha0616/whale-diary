@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/entry.dart';
+import '../../services/fish_service.dart';
 import '../../services/report_scheduler.dart';
 import '../../services/reminder_service.dart';
 import '../../store/app_db.dart';
@@ -41,11 +42,30 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _selected = dateOnly(DateTime.now());
+    // 她写完会通知这里刷新；轮询本身收在 FishService 里
+    FishService.instance.replies.addListener(_onFishReply);
+    FishService.instance.startPolling();
     _bootstrap();
+  }
+
+  void _onFishReply() {
+    if (mounted) _reload(silent: true);
+  }
+
+  @override
+  void dispose() {
+    FishService.instance.replies.removeListener(_onFishReply);
+    FishService.instance.stopPolling();
+    super.dispose();
   }
 
   Future<void> _bootstrap() async {
     await runPlanReminders();
+    try {
+      await FishService.instance.catchUp();
+    } catch (_) {
+      // 补评论失败不影响打开 app
+    }
     try {
       await ReportScheduler.runOnOpen();
     } catch (_) {
@@ -54,8 +74,8 @@ class _HomePageState extends State<HomePage> {
     await _reload();
   }
 
-  Future<void> _reload() async {
-    setState(() => _loading = true);
+  Future<void> _reload({bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
     final today = dateOnly(DateTime.now());
     final tomorrow = today.add(const Duration(days: 1));
     final entries = await AppDb.instance.entriesForDay(dayKey(_selected));
@@ -208,20 +228,46 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// 下拉只查她的回复，不重跑日报／周报（不烧 token）
+  Future<void> _pullRefresh() async {
+    try {
+      await FishService.instance.catchUp();
+    } catch (_) {
+      // 网络不好就算了，不挡下拉
+    }
+    await _reload(silent: true);
+  }
+
   Widget _buildFeed() {
     if (_loading) {
       return const Center(child: CircularProgressIndicator(strokeWidth: 2));
     }
+    return RefreshIndicator(
+      onRefresh: _pullRefresh,
+      color: const Color(0xFF4FA3D1),
+      backgroundColor: const Color(0xFF161616),
+      child: _feedList(),
+    );
+  }
+
+  Widget _feedList() {
     final hasReport = _dailyReport != null;
     if (_entries.isEmpty && !hasReport) {
-      return Center(
-        child: Text(
-          '这天还没写',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
-        ),
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          const SizedBox(height: 160),
+          Center(
+            child: Text(
+              '这天还没写',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
+            ),
+          ),
+        ],
       );
     }
     return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
       itemCount: _entries.length + (hasReport ? 1 : 0),
       itemBuilder: (_, i) {

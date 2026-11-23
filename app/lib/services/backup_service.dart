@@ -24,6 +24,7 @@ class BackupService {
       'comments': await db.dumpTable('comments'),
       'reports': await db.dumpTable('reports'),
       'messages': await db.dumpTable('messages'),
+      'fish_pending': await db.dumpTable('fish_pending'),
       'settings': settings
           .where((s) =>
               s['key'] != 'asr_model_dir' && s['key'] != 'api_key')

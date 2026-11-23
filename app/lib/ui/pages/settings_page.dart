@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app_settings.dart';
 import '../../services/asr_service.dart';
 import '../../services/backup_service.dart';
+import '../../services/fish_service.dart';
 import '../../services/restore_service.dart';
 import '../../services/report_service.dart';
 import '../../store/app_db.dart';
@@ -275,6 +276,12 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: const Icon(Icons.description_outlined, size: 18),
             label: Text(_generating ? '生成中…' : '立即生成今天的日报（预览）'),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _showFishLog,
+            icon: const Icon(Icons.bug_report_outlined, size: 18),
+            label: const Text('看她怎么想的（最近 20 次）'),
+          ),
           const SizedBox(height: 24),
           _section('备份'),
           const SizedBox(height: 6),
@@ -302,7 +309,7 @@ class _SettingsPageState extends State<SettingsPage> {
           _section('关于'),
           const SizedBox(height: 6),
           Text(
-            '鲸鱼日记 1.1.0 · 全本地存储，照片在 App 私有目录，密钥在系统 KeyStore。',
+            '鲸鱼日记 1.2.1 · 全本地存储，照片在 App 私有目录，密钥在系统 KeyStore。',
             style: TextStyle(
               fontSize: 12,
               height: 1.6,
@@ -410,6 +417,45 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
+  Future<void> _showFishLog() async {
+    List<String> logs;
+    try {
+      logs = await FishService.instance.debugLogs();
+    } catch (e) {
+      logs = ['读日志失败：$e'];
+    }
+    if (!mounted) return;
+    await _showTextDialog(
+      '她怎么想的',
+      logs.isEmpty
+          ? '还没有记录。\n\n你在任意一条记录下面回一句，她说完话之后，这里就会有她的思考链和回复。'
+          : logs.join('\n\n———\n\n'),
+    );
+  }
+
+  Future<void> _showTextDialog(String title, String body) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: const Color(0xFF141414),
+        title: Text(title, style: const TextStyle(fontSize: 15)),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: SelectableText(body,
+                style: const TextStyle(fontSize: 12, height: 1.6)),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('知道了'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _generatePreview() async {
     if (_generating) return;
     setState(() => _generating = true);

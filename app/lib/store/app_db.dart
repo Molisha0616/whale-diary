@@ -17,7 +17,7 @@ class AppDb {
     final dir = await getDatabasesPath();
     _db = await openDatabase(
       p.join(dir, 'whale_diary.db'),
-      version: 6,
+      version: 8,
       onCreate: (db, version) async {
         await _createEntries(db);
         await _createComments(db);
@@ -25,6 +25,7 @@ class AppDb {
         await _createMedia(db);
         await _createSettings(db);
         await _createReports(db);
+        await _createFishPending(db);
       },
       onUpgrade: (db, oldV, newV) async {
         if (oldV < 2) {
@@ -41,6 +42,14 @@ class AppDb {
         }
         if (oldV < 6) {
           await _createReports(db);
+        }
+        if (oldV < 7) {
+          await db.execute(
+              "ALTER TABLE comments ADD COLUMN author TEXT NOT NULL DEFAULT 'me'");
+          await _createFishPending(db);
+        }
+        if (oldV < 8) {
+          await db.execute('ALTER TABLE comments ADD COLUMN quote_id INTEGER');
         }
       },
     );
@@ -67,10 +76,28 @@ class AppDb {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         entry_id INTEGER NOT NULL,
         created_at INTEGER NOT NULL,
-        body TEXT NOT NULL
+        body TEXT NOT NULL,
+        author TEXT NOT NULL DEFAULT 'me',
+        quote_id INTEGER
       )
     ''');
     await db.execute('CREATE INDEX idx_comments_entry ON comments(entry_id)');
+  }
+
+  /// 肥鱼待办：什么时候该回哪一条
+  Future<void> _createFishPending(Database db) async {
+    await db.execute('''
+      CREATE TABLE fish_pending(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        source_kind TEXT NOT NULL,
+        source_id INTEGER NOT NULL,
+        due_at INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'waiting',
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+        'CREATE INDEX idx_fish_pending_due ON fish_pending(status, due_at)');
   }
 
   Future<void> _createMessages(Database db) async {    await db.execute('''
@@ -158,6 +185,10 @@ class AppDb {
     String? model,
   }) async {
     final d = await db;
+    // 同一周期只留一份：重生成时先清掉旧的，避免同日出现两条日报
+    await d.delete('reports',
+        where: 'kind = ? AND period_start = ?',
+        whereArgs: [kind, periodStart]);
     return d.insert('reports', {
       'kind': kind,
       'period_start': periodStart,
@@ -173,6 +204,69 @@ class AppDb {
     return d.query('reports', orderBy: 'period_start ASC');
   }
 
+  /// 某类报告在某个区间内的全部条目（按周期起点升序）
+  Future<List<Map<String, Object?>>> reportsBetween(
+      String kind, String start, String end) async {
+    final d = await db;
+    return d.query('reports',
+        where: 'kind = ? AND period_start >= ? AND period_start <= ?',
+        whereArgs: [kind, start, end],
+        orderBy: 'period_start ASC');
+  }
+
+  /// 同一条记录下、还没开工的评论待办（用来合并连发）
+  Future<Map<String, Object?>?> openCommentPending(int entryId) async {
+    final d = await db;
+    final rows = await d.rawQuery(
+      "SELECT p.* FROM fish_pending p "
+      "JOIN comments c ON c.id = p.source_id "
+      "WHERE p.status = 'waiting' AND p.source_kind LIKE 'comment%' "
+      "AND c.entry_id = ? "
+      "ORDER BY p.due_at ASC LIMIT 1",
+      [entryId],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> updateFishPending({
+    required int id,
+    required String sourceKind,
+    required int sourceId,
+    required int dueAt,
+  }) async {
+    final d = await db;
+    await d.update(
+      'fish_pending',
+      {
+        'source_kind': sourceKind,
+        'source_id': sourceId,
+        'due_at': dueAt,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// App 上次死在生成中途，把这些卡住的 working 放回 waiting
+  Future<void> resetStaleWorking({int olderThanMs = 0}) async {
+    final d = await db;
+    final edge = DateTime.now().millisecondsSinceEpoch - olderThanMs;
+    await d.update(
+      'fish_pending',
+      {'status': 'waiting'},
+      where: "status = 'working' AND due_at < ?",
+      whereArgs: [edge],
+    );
+  }
+
+  /// 还有没有没落地的待办（决定轮询是 3 秒还是 30 秒）
+  Future<bool> hasWaitingFishPending() async {
+    final d = await db;
+    final rows = await d.rawQuery(
+        "SELECT 1 FROM fish_pending WHERE status = 'waiting' LIMIT 1");
+    return rows.isNotEmpty;
+  }
+
   Future<Map<String, Object?>?> reportFor(
       String kind, String periodStart) async {
     final d = await db;
@@ -184,20 +278,16 @@ class AppDb {
     return rows.isEmpty ? null : rows.first;
   }
 
-  /// 某一天内容的“指纹”：记录条数 + 最大 id + 评论条数。
-  /// 用来判断日报生成之后，这一天是不是又添了新东西。
+  /// 某一天内容的“指纹”：记录条数 + 最大 id。
+  /// 用来判断日报生成之后，这一天是不是又添了新记录。
+  /// 评论不算在内——日报写的是“这天干了什么”，一条评论不该触发重生成。
   Future<String> daySignature(String dayKey) async {
     final d = await db;
     final e = await d.rawQuery(
       'SELECT COUNT(*) AS c, IFNULL(MAX(id), 0) AS m FROM entries WHERE day = ?',
       [dayKey],
     );
-    final c = await d.rawQuery(
-      'SELECT COUNT(*) AS c FROM comments WHERE entry_id IN '
-      '(SELECT id FROM entries WHERE day = ?)',
-      [dayKey],
-    );
-    return '${e.first['c']}:${e.first['m']}:${c.first['c']}';
+    return '${e.first['c']}:${e.first['m']}';
   }
 
   /// 最早一条记录的日期（用于给日期选择器兜底）
@@ -297,6 +387,13 @@ class AppDb {
     return d.insert('comments', c.toMap());
   }
 
+  Future<EntryComment?> commentById(int id) async {
+    final d = await db;
+    final rows = await d.query('comments', where: 'id = ?', whereArgs: [id]);
+    if (rows.isEmpty) return null;
+    return EntryComment.fromMap(rows.first);
+  }
+
   Future<List<EntryComment>> commentsForEntry(int entryId) async {
     final d = await db;
     final rows = await d.query('comments',
@@ -304,6 +401,57 @@ class AppDb {
         whereArgs: [entryId],
         orderBy: 'created_at ASC');
     return rows.map(EntryComment.fromMap).toList();
+  }
+
+  // ── 肥鱼待办 ─────────────────────────────────────────────
+
+  Future<int> insertFishPending({
+    required String sourceKind,
+    required int sourceId,
+    required int dueAt,
+  }) async {
+    final d = await db;
+    return d.insert('fish_pending', {
+      'source_kind': sourceKind,
+      'source_id': sourceId,
+      'due_at': dueAt,
+      'status': 'waiting',
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  /// 到点该回、但还没回的（最早的三条）。
+  /// leadMs：允许提前一点取出来（用来先跑思考，再按点落笔）
+  Future<List<Map<String, Object?>>> dueFishPending({
+    int limit = 3,
+    int leadMs = 0,
+  }) async {
+    final d = await db;
+    final now = DateTime.now().millisecondsSinceEpoch + leadMs;
+    return d.query('fish_pending',
+        where: "status = 'waiting' AND due_at <= ?",
+        whereArgs: [now],
+        orderBy: 'due_at ASC',
+        limit: limit);
+  }
+
+  Future<void> setFishPendingStatus(int id, String status) async {
+    final d = await db;
+    await d.update('fish_pending', {'status': status},
+        where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// 今天（本地零点起）她发了几条评论，用来卡每日上限
+  Future<int> fishCommentCountToday() async {
+    final d = await db;
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day)
+        .millisecondsSinceEpoch;
+    final rows = await d.rawQuery(
+      "SELECT COUNT(*) AS c FROM comments WHERE author = 'fish' AND created_at >= ?",
+      [start],
+    );
+    return (rows.first['c'] as int?) ?? 0;
   }
 
   Future<List<Entry>> unconfirmedPlansBefore(String day) async {

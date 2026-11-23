@@ -66,6 +66,7 @@ class RestoreService {
         'entries',
         'reports',
         'messages',
+        'fish_pending',
       ]) {
         await txn.delete(table);
       }
@@ -88,6 +89,11 @@ class RestoreService {
       }
       for (final msg in (data['messages'] as List? ?? []).cast<Map<String, dynamic>>()) {
         await txn.insert('messages', {...msg});
+      }
+      // 老备份没有这张表，缺了就跳过
+      for (final fp
+          in (data['fish_pending'] as List? ?? []).cast<Map<String, dynamic>>()) {
+        await txn.insert('fish_pending', {...fp});
       }
       for (final s in (data['settings'] as List? ?? []).cast<Map<String, dynamic>>()) {
         final k = s['key'] as String?;

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../models/entry.dart';
 import '../../models/entry_comment.dart';
 import '../../models/entry_media.dart';
+import '../../services/fish_service.dart';
 import '../../store/app_db.dart';
 import 'video_page.dart';
 
@@ -23,15 +24,23 @@ class _RecordPageState extends State<RecordPage> {
   final _input = TextEditingController();
   List<EntryMedia> _media = [];
   bool _loading = true;
+  EntryComment? _quote; // 正在引用谁
 
   @override
   void initState() {
     super.initState();
     _load();
+    // 她写完会通知这里重读，轮询在 FishService 里统一管
+    FishService.instance.replies.addListener(_onFishReply);
+  }
+
+  void _onFishReply() {
+    if (mounted) _load();
   }
 
   @override
   void dispose() {
+    FishService.instance.replies.removeListener(_onFishReply);
     _input.dispose();
     super.dispose();
   }
@@ -52,12 +61,21 @@ class _RecordPageState extends State<RecordPage> {
   Future<void> _sendComment() async {
     final text = _input.text.trim();
     if (text.isEmpty) return;
-    await AppDb.instance.insertComment(EntryComment(
+    final quoted = _quote;
+    final id = await AppDb.instance.insertComment(EntryComment(
       entryId: widget.entryId,
       createdAt: DateTime.now().millisecondsSinceEpoch,
       body: text,
+      quoteId: quoted?.id,
     ));
+    try {
+      await FishService.instance.onCommentAdded(id);
+    } catch (_) {
+      // 掷骰失败不挡评论
+    }
+    if (!mounted) return;
     _input.clear();
+    setState(() => _quote = null);
     FocusScope.of(context).unfocus();
     _load();
   }
@@ -177,24 +195,97 @@ class _RecordPageState extends State<RecordPage> {
     _load();
   }
 
+  EntryComment? _byId(int? id) {
+    if (id == null) return null;
+    for (final c in _comments) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  String _snippet(String s, int n) =>
+      s.length > n ? '${s.substring(0, n)}…' : s;
+
+  Widget _authorTag(EntryComment c) {
+    final me = !c.isFish;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: me
+            ? Colors.white.withValues(alpha: 0.10)
+            : const Color(0xFF4FA3D1).withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        me ? '我' : '大肥鱼',
+        style: TextStyle(
+          fontSize: 11,
+          height: 1.2,
+          color: me
+              ? Colors.white.withValues(alpha: 0.65)
+              : const Color(0xFF7FC0E8),
+        ),
+      ),
+    );
+  }
+
+  Widget _quoteBox(EntryComment q) {
+    final who = q.isFish ? '大肥鱼' : '我';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+      decoration: const BoxDecoration(
+        color: Color(0xFF141414),
+        border: Border(left: BorderSide(color: Color(0xFF4FA3D1), width: 2)),
+      ),
+      child: Text(
+        '$who：${_snippet(q.body, 40)}',
+        style: TextStyle(
+          fontSize: 12,
+          height: 1.4,
+          color: Colors.white.withValues(alpha: 0.5),
+        ),
+      ),
+    );
+  }
+
   Widget _commentTile(EntryComment c) {
+    final q = _byId(c.quoteId);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            DateFormat('yyyy年M月d日 HH:mm').format(
-                DateTime.fromMillisecondsSinceEpoch(c.createdAt)),
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.white.withOpacity(0.35),
-            ),
+          Row(
+            children: [
+              _authorTag(c),
+              const SizedBox(width: 8),
+              Text(
+                DateFormat('M月d日 HH:mm').format(
+                    DateTime.fromMillisecondsSinceEpoch(c.createdAt)),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.white.withValues(alpha: 0.35),
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => setState(() => _quote = c),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2),
+                  child: Icon(
+                    Icons.format_quote,
+                    size: 16,
+                    color: Colors.white.withValues(alpha: 0.3),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(c.body, style: const TextStyle(fontSize: 14, height: 1.5)),
-          ),
+          const SizedBox(height: 6),
+          if (q != null) _quoteBox(q),
+          Text(c.body, style: const TextStyle(fontSize: 14, height: 1.5)),
         ],
       ),
     );
@@ -208,32 +299,74 @@ class _RecordPageState extends State<RecordPage> {
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: Color(0xFF1C1C1C))),
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: TextField(
-                controller: _input,
-                style: const TextStyle(fontSize: 14),
-                onSubmitted: (_) => _sendComment(),
-                decoration: InputDecoration(
-                  hintText: '补一句…',
-                  hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
-                  isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: BorderSide.none,
-                  ),
-                  filled: true,
-                  fillColor: const Color(0xFF161616),
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 10),
+            if (_quote != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 6, right: 4),
+                padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF161616),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '引用 ${_quote!.isFish ? '大肥鱼' : '我'}：${_snippet(_quote!.body, 30)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.white.withValues(alpha: 0.55),
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => setState(() => _quote = null),
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.close,
+                          size: 14,
+                          color: Colors.white.withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            IconButton(
-              onPressed: _sendComment,
-              icon: const Icon(Icons.send, size: 20),
-              color: const Color(0xFF4FA3D1),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    style: const TextStyle(fontSize: 14),
+                    onSubmitted: (_) => _sendComment(),
+                    decoration: InputDecoration(
+                      hintText: _quote == null ? '补一句…' : '回这一句…',
+                      hintStyle:
+                          TextStyle(color: Colors.white.withOpacity(0.3)),
+                      isDense: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFF161616),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _sendComment,
+                  icon: const Icon(Icons.send, size: 20),
+                  color: const Color(0xFF4FA3D1),
+                ),
+              ],
             ),
           ],
         ),

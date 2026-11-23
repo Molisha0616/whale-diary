@@ -10,9 +10,22 @@ import 'report_service.dart';
 class ReportScheduler {
   ReportScheduler._();
 
+  /// 防重入：App 打开时可能被多处触发，同一次别跑两遍
+  static bool _running = false;
+
   static String _key(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
   static Future<void> runOnOpen() async {
+    if (_running) return;
+    _running = true;
+    try {
+      await _runOnOpen();
+    } finally {
+      _running = false;
+    }
+  }
+
+  static Future<void> _runOnOpen() async {
     const secure = FlutterSecureStorage();
     final apiKey = await secure.read(key: 'api_key');
     if (apiKey == null || apiKey.isEmpty) return; // 没配 key 就不折腾

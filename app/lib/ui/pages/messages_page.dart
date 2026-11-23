@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../models/app_message.dart';
 import '../../store/app_db.dart';
+import 'record_page.dart';
 
 class MessagesPage extends StatefulWidget {
   const MessagesPage({super.key});
@@ -54,13 +55,15 @@ class _MessagesPageState extends State<MessagesPage> {
   Widget _tile(AppMessage m) {
     final kindText = switch (m.kind) {
       'plan_unconfirmed' => '计划提醒',
+      'fish_reply' => '大肥鱼回复了你',
       'weekly' => '周报',
       'monthly' => '月报',
       'yearly' => '年报',
       'daily' => '日报',
       _ => '提醒',
     };
-    return Container(
+    final canJump = m.entryId != null;
+    final card = Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -87,19 +90,40 @@ class _MessagesPageState extends State<MessagesPage> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(m.title, style: const TextStyle(fontSize: 15)),
-          const SizedBox(height: 6),
-          Text(
-            m.body,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: Colors.white.withValues(alpha: 0.7),
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(m.title, style: const TextStyle(fontSize: 15)),
+                    const SizedBox(height: 6),
+                    Text(
+                      m.body,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (canJump)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6, top: 2),
+                  child: Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: Colors.white.withValues(alpha: 0.3),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
-            '—— 肥鱼',
+            '—— 大肥鱼',
             style: TextStyle(
               fontSize: 11,
               color: Colors.white.withValues(alpha: 0.35),
@@ -107,6 +131,18 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
         ],
       ),
+    );
+
+    if (!canJump) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () async {
+        await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => RecordPage(entryId: m.entryId!),
+        ));
+        if (mounted) _load();
+      },
+      child: card,
     );
   }
 }
