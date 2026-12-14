@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -196,7 +196,7 @@ class _ReportListPageState extends State<ReportListPage> {
           final included = plan.where((i) => i.included).toList();
           final excluded = plan.where((i) => !i.included).toList();
           return AlertDialog(
-            backgroundColor: const Color(0xFF141414),
+            backgroundColor: const Color(0xFF0E1620),
             title: const Text('导出报告'),
             content: SizedBox(
               width: double.maxFinite,
@@ -410,7 +410,7 @@ class _ReportListPageState extends State<ReportListPage> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF141414),
+        color: const Color(0x12FFFFFF),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(

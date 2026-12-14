@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -46,14 +47,26 @@ class RestoreService {
     final byId = <int, String>{};
     final mediaZipDir = Directory(p.join(dest.path, 'media'));
     if (mediaZipDir.existsSync()) {
-      for (final f in mediaZipDir.listSync().whereType<File>()) {
-        final name = p.basename(f.path);
-        final id = int.tryParse(name.split('-').first);
-        if (id == null) continue;
-        final target = p.join(mediaDir.path, name);
-        f.copySync(target);
-        byId[id] = target;
-      }
+      final files = mediaZipDir
+          .listSync()
+          .whereType<File>()
+          .map((f) => {'name': p.basename(f.path), 'path': f.path})
+          .toList();
+      final mediaDirPath = mediaDir.path;
+      // 照片拷贝放到后台 isolate，避免还原时界面卡住
+      final copied = await Isolate.run(() {
+        final out = <int, String>{};
+        for (final it in files) {
+          final name = it['name'] as String;
+          final id = int.tryParse(name.split('-').first);
+          if (id == null) continue;
+          final target = p.join(mediaDirPath, name);
+          File(it['path'] as String).copySync(target);
+          out[id] = target;
+        }
+        return out;
+      });
+      byId.addAll(copied);
     }
 
     final db = await AppDb.instance.db;

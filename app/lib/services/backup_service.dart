@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
 import 'package:intl/intl.dart';
@@ -36,26 +37,34 @@ class BackupService {
         'whale-diary-${DateFormat('yyyyMMdd-HHmm').format(DateTime.now())}.zip';
     final file = File(p.join(tmp.path, name));
 
-    final encoder = ZipFileEncoder();
-    encoder.create(file.path);
     final jsonBytes =
         utf8.encode(const JsonEncoder.withIndent('  ').convert(data));
-    encoder.addArchiveFile(
-        ArchiveFile('data.json', jsonBytes.length, jsonBytes));
+    final items = media
+        .map((m) => {
+              'id': m['id'],
+              'path': m['path'] as String?,
+            })
+        .toList();
+    final filePath = file.path;
 
-    var i = 0;
-    for (final m in media) {
-      final path = m['path'] as String?;
-      if (path == null) continue;
-      final f = File(path);
-      if (!f.existsSync()) continue;
-      i++;
-      final id = m['id'] ?? i;
-      encoder.addFile(f, 'media/$id-${p.basename(path)}');
-    }
-    await encoder.close();
+    // 压缩放到后台 isolate，避免大相册把界面卡住
+    await Isolate.run(() async {
+      final encoder = ZipFileEncoder();
+      encoder.create(filePath);
+      encoder.addArchiveFile(
+          ArchiveFile('data.json', jsonBytes.length, jsonBytes));
+      var i = 0;
+      for (final m in items) {
+        final path = m['path'] as String?;
+        if (path == null) continue;
+        final f = File(path);
+        if (!f.existsSync()) continue;
+        i++;
+        final id = m['id'] ?? i;
+        encoder.addFile(f, 'media/$id-${p.basename(path)}');
+      }
+      await encoder.close();
+    });
     return file;
   }
 }
-
-

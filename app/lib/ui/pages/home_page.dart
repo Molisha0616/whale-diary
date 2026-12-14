@@ -8,6 +8,7 @@ import '../../services/reminder_service.dart';
 import '../../store/app_db.dart';
 import '../widgets/day_rail.dart';
 import '../widgets/entry_card.dart';
+import '../widgets/glass_panel.dart';
 import '../widgets/report_card.dart';
 import 'calendar_page.dart';
 import 'compose_page.dart';
@@ -151,79 +152,166 @@ class _HomePageState extends State<HomePage> {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 150,
-        leading: Row(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
           children: [
-            IconButton(
-              tooltip: '日历',
-              icon: const Icon(Icons.calendar_today_outlined, size: 20),
-              onPressed: _openCalendar,
-            ),
-            IconButton(
-              tooltip: '消息',
-              onPressed: _openMessages,
-              icon: Badge(
-                isLabelVisible: _unread > 0,
-                label: Text('$_unread'),
-                child: const Icon(Icons.notifications_none, size: 21),
+            _buildHeader(),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 78,
+                      child: DayRail(
+                        days: days,
+                        selected: _selected,
+                        today: today,
+                        plansByDay: _plansByDay,
+                        onPastToday: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                PastDayPage(day: dateOnly(DateTime.now())),
+                          ),
+                        ),
+                        onSelect: (d) {
+                          setState(() => _selected = d);
+                          _reload();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: _buildFeed()),
+                  ],
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: '设置',
-              icon: const Icon(Icons.settings_outlined, size: 20),
-              onPressed: () async {
-                await Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const SettingsPage()));
-                _reload();
-              },
             ),
           ],
         ),
-        title: Text(
-          '${_selected.month}月${_selected.day}日 周${_weekdayCn(_selected)}',
-          style: const TextStyle(fontSize: 16),
+      ),
+      floatingActionButton: GestureDetector(
+        onTap: _openCompose,
+        child: Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF8FE3FF), Color(0xFF58B4E0)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF3CAADC).withValues(alpha: 0.45),
+                blurRadius: 26,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: const Icon(Icons.add, color: Color(0xFF04121B), size: 32),
         ),
-        actions: [
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return GlassPanel(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: [
+          _headerIcon(
+            icon: Icons.calendar_today_outlined,
+            tooltip: '日历',
+            onTap: _openCalendar,
+          ),
+          const SizedBox(width: 8),
+          _headerIcon(
+            icon: Icons.notifications_none,
+            tooltip: '消息',
+            onTap: _openMessages,
+            badge: _unread,
+          ),
+          const SizedBox(width: 8),
+          _headerIcon(
+            icon: Icons.settings_outlined,
+            tooltip: '设置',
+            onTap: () async {
+              await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const SettingsPage()));
+              _reload();
+            },
+          ),
+          const Spacer(),
           if (!_isInRail)
             TextButton(
               onPressed: () {
                 setState(() => _selected = dateOnly(DateTime.now()));
                 _reload();
               },
-              child: const Text('回到今天', style: TextStyle(fontSize: 13)),
+              child: const Text('回到今天', style: TextStyle(fontSize: 12)),
             ),
-        ],
-      ),
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 108,
-            child: DayRail(
-              days: days,
-              selected: _selected,
-              today: today,
-              plansByDay: _plansByDay,
-              onPastToday: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => PastDayPage(day: dateOnly(DateTime.now())),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${_selected.month}.${_selected.day}',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  height: 1.0,
                 ),
               ),
-              onSelect: (d) {
-                setState(() => _selected = d);
-                _reload();
-              },
-            ),
+              const SizedBox(height: 3),
+              Text(
+                '周${_weekdayCn(_selected)}',
+                style: TextStyle(
+                  fontSize: 11,
+                  letterSpacing: 1,
+                  color: Colors.white.withValues(alpha: 0.5),
+                ),
+              ),
+            ],
           ),
-          Expanded(child: _buildFeed()),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openCompose,
-        backgroundColor: const Color(0xFF4FA3D1),
-        foregroundColor: Colors.black,
-        child: const Icon(Icons.add, size: 28),
+    );
+  }
+
+  Widget _headerIcon({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    int badge = 0,
+  }) {
+    final btn = InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: const Color(0x0DFFFFFF),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Icon(
+          icon,
+          size: 18,
+          color: Colors.white.withValues(alpha: 0.65),
+        ),
+      ),
+    );
+    if (badge <= 0) return Tooltip(message: tooltip, child: btn);
+    return Tooltip(
+      message: tooltip,
+      child: Badge(
+        isLabelVisible: badge > 0,
+        label: Text('$badge'),
+        child: btn,
       ),
     );
   }
@@ -256,7 +344,7 @@ class _HomePageState extends State<HomePage> {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          const SizedBox(height: 160),
+          const SizedBox(height: 140),
           Center(
             child: Text(
               '这天还没写',
@@ -268,7 +356,7 @@ class _HomePageState extends State<HomePage> {
     }
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, 96),
       itemCount: _entries.length + (hasReport ? 1 : 0),
       itemBuilder: (_, i) {
         if (hasReport && i == _entries.length) {

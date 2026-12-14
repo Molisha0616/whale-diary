@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鲸鱼日记 · 首页设计稿</title>
+<style>
+  :root{
+    --bg:#0d1117;
+    --panel:#131a23;
+    --card:#171f2a;
+    --card2:#1b2430;
+    --line:#243040;
+    --text:#e8eef6;
+    --muted:#8fa3b8;
+    --accent:#4fa3d1;
+    --accent2:#7ed6f0;
+    --warm:#f0b46a;
+    --danger:#e05a5a;
+    --ok:#6fcf97;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 20% 10%,#123047 0,#0a0d12 55%,#07090d 100%);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    color:var(--text);padding:24px;
+  }
+  .stage{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .phone{
+    width:390px;height:844px;border-radius:46px;background:var(--bg);
+    border:1px solid #2a3a4c;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 8px #0b1016;
+    position:relative;overflow:hidden;display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:44px;display:flex;align-items:flex-end;justify-content:space-between;
+    padding:0 24px 6px;font-size:12px;color:var(--muted);letter-spacing:.5px;
+  }
+  .statusbar .dots{display:flex;gap:5px;align-items:center}
+  .statusbar .dots i{width:5px;height:5px;border-radius:50%;background:var(--muted);display:block}
+  .appbar{
+    display:flex;align-items:center;gap:8px;padding:4px 14px 12px;
+  }
+  .icon-btn{
+    width:36px;height:36px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel);display:grid;place-items:center;color:var(--muted);
+    position:relative;cursor:pointer;transition:.2s;
+  }
+  .icon-btn:hover{color:var(--accent2);border-color:var(--accent)}
+  .icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:8px;background:var(--danger);
+    color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--bg)}
+  .date-title{flex:1;text-align:center;font-size:15px;font-weight:600;letter-spacing:1px}
+  .date-title small{display:block;font-size:10px;color:var(--muted);font-weight:400;letter-spacing:2px;margin-top:1px}
+  .main{flex:1;display:flex;min-height:0;border-top:1px solid var(--line)}
+  .rail{
+    width:92px;border-right:1px solid var(--line);display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#10161f,#0d1219);
+  }
+  .rail .day{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;cursor:pointer;border-left:3px solid transparent;transition:.2s;
+    color:var(--muted);position:relative;
+  }
+  .rail .day:hover{background:rgba(79,163,209,.06);color:var(--text)}
+  .rail .day .name{font-size:13px}
+  .rail .day .num{font-size:10px;opacity:.55}
+  .rail .day.sel{flex:1.6;border-left-color:var(--accent);background:linear-gradient(90deg,rgba(27,58,75,.9),rgba(27,58,75,.2));color:#fff}
+  .rail .day.sel .name{font-size:16px;font-weight:700;color:var(--accent2)}
+  .rail .day .mark{width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.6}
+  .rail .past{margin-top:auto;padding:12px 0;text-align:center;font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
+  .feed{flex:1;overflow:auto;padding:14px 14px 90px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+  .feed::-webkit-scrollbar{display:none}
+  .card{
+    background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+    border-radius:16px;padding:14px;transition:.2s;cursor:pointer;
+  }
+  .card:hover{border-color:#35506b;transform:translateY(-1px)}
+  .card .meta{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+  .chip{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:600}
+  .chip.plan{background:rgba(79,163,209,.18);color:var(--accent2)}
+  .chip.msg{background:rgba(224,90,90,.18);color:#f08a8a}
+  .chip.ok{background:rgba(111,207,151,.15);color:var(--ok)}
+  .card .body{margin-top:9px;font-size:15px;line-height:1.65;color:#dce7f3}
+  .card .body.dim{color:#b6c6d8}
+  .card .tags{display:flex;gap:6px;margin-top:10px}
+  .tag{font-size:11px;color:var(--muted);background:rgba(255,255,255,.04);border-radius:6px;padding:3px 8px}
+  .photo-row{display:flex;gap:8px;margin-top:10px}
+  .photo{width:60px;height:60px;border-radius:10px;background:linear-gradient(135deg,#2c6e8f,#7ed6f0 60%,#f0b46a);opacity:.7}
+  .photo.b{background:linear-gradient(135deg,#3a2c5e,#8a6fd1)}
+  .report{background:linear-gradient(135deg,rgba(79,163,209,.12),rgba(23,31,42,.9));border:1px solid rgba(79,163,209,.35)}
+  .report .label{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--accent2);font-weight:700}
+  .report .dots2{width:6px;height:6px;border-radius:50%;background:var(--accent2)}
+  .report p{margin-top:8px;font-size:13px;line-height:1.6;color:#c9d8e8}
+  .report .arrow{margin-left:auto;color:var(--accent2)}
+  .fade{height:80px;background:linear-gradient(180deg,transparent,var(--bg));position:absolute;bottom:0;left:92px;right:0;pointer-events:none}
+  .fab{
+    position:absolute;right:22px;bottom:26px;width:56px;height:56px;border-radius:20px;border:none;
+    background:linear-gradient(135deg,var(--accent2),var(--accent));color:#06141d;font-size:30px;line-height:1;
+    display:grid;place-items:center;cursor:pointer;box-shadow:0 12px 30px rgba(79,163,209,.35);transition:.2s;
+  }
+  .fab:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 16px 38px rgba(79,163,209,.5)}
+  /* 未设背景图时的暗色涌动层：极暗、极慢、不抢内容 */
+  .phone::before,.phone::after{
+    content:"";position:absolute;border-radius:50%;filter:blur(70px);
+    pointer-events:none;z-index:0;will-change:transform;
+  }
+  .phone::before{
+    width:440px;height:440px;left:-130px;top:-90px;
+    background:radial-gradient(circle,rgba(30,92,132,.62) 0,rgba(18,56,84,.30) 45%,transparent 70%);
+    animation:driftA 16s ease-in-out infinite alternate;
+  }
+  .phone::after{
+    width:380px;height:380px;right:-100px;bottom:-80px;
+    background:radial-gradient(circle,rgba(22,72,108,.58) 0,rgba(14,46,70,.26) 45%,transparent 70%);
+    animation:driftB 20s ease-in-out infinite alternate;
+  }
+  @keyframes driftA{
+    0%{transform:translate(0,0) scale(1)}
+    50%{transform:translate(90px,70px) scale(1.18)}
+    100%{transform:translate(30px,150px) scale(.92)}
+  }
+  @keyframes driftB{
+    0%{transform:translate(0,0) scale(1)}
+    50%{transform:translate(-80px,-70px) scale(1.15)}
+    100%{transform:translate(-30px,-150px) scale(.94)}
+  }
+  .phone>*:not(.fab):not(.fade){position:relative;z-index:1}
+  .phone>.fab{position:absolute;z-index:3}
+  .phone .fade{z-index:2}
+  .caption{font-size:12px;color:#6f859b;letter-spacing:1px}
+  .caption b{color:#9fc5dd;font-weight:600}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="dots"><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="appbar">
+      <button class="icon-btn" title="日历">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      </button>
+      <button class="icon-btn" title="消息">
+        <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9Z"/><path d="M10 21h4"/></svg>
+        <span class="badge">2</span>
+      </button>
+      <button class="icon-btn" title="设置">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.3 3h-4L9.8 6a7 7 0 0 0-2 1.2L5.5 6.3l-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 3h4l.4-3a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/></svg>
+      </button>
+      <div class="date-title">12月14日 周日<small>鲸 鱼 日 记</small></div>
+    </div>
+    <div class="main">
+      <aside class="rail">
+        <div class="day"><span class="name">明天</span><span class="num">15日</span></div>
+        <div class="day sel"><span class="name">今天</span><span class="num">14日</span><i class="mark"></i></div>
+        <div class="day"><span class="name">昨天</span><span class="num">13日</span><i class="mark"></i></div>
+        <div class="day"><span class="name">12日</span><span class="num">周五</span></div>
+        <div class="day"><span class="name">11日</span><span class="num">周四</span></div>
+        <div class="day"><span class="name">10日</span><span class="num">周三</span></div>
+        <div class="past">往年今日</div>
+      </aside>
+      <section class="feed">
+        <div class="card">
+          <div class="meta">
+            <span>08:12</span><span class="chip plan">计划</span><span class="chip ok">已完成</span>
+          </div>
+          <div class="body">今天把第三章 if 学完，再把猜数字小游戏敲一遍。</div>
+          <div class="tags"><span class="tag">#编程</span><span class="tag">#学习</span></div>
+        </div>
+        <div class="card">
+          <div class="meta"><span>12:30</span><span class="chip plan">记录</span></div>
+          <div class="body dim">午饭吃了西红柿炒蛋盖饭，配了杯无糖茶。下午继续画色彩练习。</div>
+          <div class="photo-row"><div class="photo"></div><div class="photo b"></div></div>
+        </div>
+        <div class="card">
+          <div class="meta"><span>20:15</span><span class="chip msg">寄语</span></div>
+          <div class="body">明天要早起，今晚别熬了。画到十一点就收。</div>
+        </div>
+        <div class="card report">
+          <div class="label"><span class="dots2"></span>日报<span class="arrow">→</span></div>
+          <p>今天三件事都动了：上午学习、下午画画、晚上编程。节奏比前几天稳。</p>
+        </div>
+      </section>
+    </div>
+    <div class="fade"></div>
+    <button class="fab" title="写一条">＋</button>
+  </div>
+  <div class="caption"><b>鲸鱼日记</b> · 首页设计稿 v1 · 深色蓝调</div>
+</div>
+</body>
+</html>

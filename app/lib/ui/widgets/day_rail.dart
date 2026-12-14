@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/entry.dart';
@@ -37,11 +37,15 @@ class DayRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        border: Border(right: BorderSide(color: Color(0xFF1C1C1C))),
+      decoration: BoxDecoration(
+        color: const Color(0x08FFFFFF),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: const Color(0x14FFFFFF)),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
+          const SizedBox(height: 6),
           ...days.map((d) {
             final isSel = _same(d, selected);
             final showPlans = _same(d, today) ||
@@ -51,16 +55,17 @@ class DayRail extends StatelessWidget {
               child: _cell(d, isSel, showPlans, plansByDay[_key(d)] ?? const []),
             );
           }),
-          const Divider(height: 1, color: Color(0xFF1C1C1C)),
+          const SizedBox(height: 6),
+          Container(height: 1, color: const Color(0x14FFFFFF)),
           InkWell(
             onTap: onPastToday,
             child: SizedBox(
-              height: 46,
+              height: 44,
               child: Center(
                 child: Text(
                   '往年今日',
                   style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 10,
                       color: Colors.white.withValues(alpha: 0.4)),
                 ),
               ),
@@ -72,52 +77,83 @@ class DayRail extends StatelessWidget {
   }
 
   Widget _cell(DateTime d, bool isSel, bool showPlans, List<Entry> plans) {
-    return InkWell(
-      onTap: () => onSelect(d),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: isSel ? const Color(0xFF1B3A4B) : Colors.transparent,
-          border: Border(
-            left: BorderSide(
-              width: 2,
-              color: isSel ? const Color(0xFF4FA3D1) : Colors.transparent,
-            ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => onSelect(d),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: isSel
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0x4758B4E0), Color(0x1458B4E0)],
+                  )
+                : null,
+            boxShadow: isSel
+                ? [
+                    BoxShadow(
+                      color: const Color(0xFF50AAD8).withValues(alpha: 0.18),
+                      blurRadius: 18,
+                    ),
+                  ]
+                : null,
           ),
-        ),
-        child: Column(
-          mainAxisAlignment:
-              showPlans ? MainAxisAlignment.start : MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (showPlans) const SizedBox(height: 8),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 180),
-              style: TextStyle(
-                fontSize: isSel ? 15 : 13,
-                fontWeight: isSel ? FontWeight.w600 : FontWeight.normal,
-                color: isSel ? Colors.white : Colors.white.withValues(alpha: 0.55),
+          child: Column(
+            mainAxisAlignment:
+                showPlans ? MainAxisAlignment.start : MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (showPlans) const SizedBox(height: 6),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 200),
+                style: TextStyle(
+                  fontSize: isSel ? 11 : 10,
+                  letterSpacing: 1,
+                  fontWeight: isSel ? FontWeight.w600 : FontWeight.normal,
+                  color: isSel
+                      ? const Color(0xFF8FE3FF)
+                      : Colors.white.withValues(alpha: 0.45),
+                ),
+                child: Text(_label(d), textAlign: TextAlign.center),
               ),
-              child: Text(_label(d), textAlign: TextAlign.center),
-            ),
-            if (showPlans)
-              Expanded(
-                child: plans.isEmpty
-                    ? Center(
-                        child: Text('无',
-                            style: TextStyle(
-                                fontSize: 10,
-                                color: Colors.white.withValues(alpha: 0.25))),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        itemCount: plans.length,
-                        itemBuilder: (_, i) => _planRow(plans[i]),
-                      ),
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Text(
+                  '${d.day}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: isSel ? 22 : 15,
+                    fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                    height: 1.1,
+                    color: isSel
+                        ? const Color(0xFF8FE3FF)
+                        : Colors.white.withValues(alpha: 0.55),
+                  ),
+                ),
               ),
-          ],
+              if (showPlans)
+                Expanded(
+                  child: plans.isEmpty
+                      ? Center(
+                          child: Text('无',
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  color: Colors.white.withValues(alpha: 0.25))),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          itemCount: plans.length,
+                          itemBuilder: (_, i) => _planRow(plans[i]),
+                        ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -158,4 +194,3 @@ class DayRail extends StatelessWidget {
     );
   }
 }
-

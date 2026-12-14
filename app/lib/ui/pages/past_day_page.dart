@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/entry.dart';
@@ -79,7 +79,7 @@ class _PastDayPageState extends State<PastDayPage> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141414),
+                        color: const Color(0x12FFFFFF),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Column(
@@ -128,7 +128,7 @@ class _PastDayPageState extends State<PastDayPage> {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
-              color: const Color(0xFF111111),
+              color: const Color(0x0DFFFFFF),
               borderRadius: BorderRadius.circular(10),
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),

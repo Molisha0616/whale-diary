@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鲸鱼日记 · 其他界面设计稿</title>
+<style>
+  :root{
+    --bg:#05080d;--text:#eef4fa;--muted:#7e93a8;--accent:#58b4e0;--accent2:#8fe3ff;
+    --glass:rgba(255,255,255,.045);--line:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:radial-gradient(circle at 50% 0,#0c2233 0,#05080d 55%,#020406 100%);
+    color:var(--text);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;padding:36px 24px 60px}
+  h1{font-size:18px;font-weight:700;letter-spacing:3px;color:#cfe6f5;text-align:center;margin-bottom:6px}
+  h1 small{display:block;font-size:11px;color:var(--muted);letter-spacing:4px;font-weight:400;margin-top:6px}
+  .gallery{display:flex;flex-wrap:wrap;gap:34px;justify-content:center;margin-top:30px}
+  .frame{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .frame .cap{font-size:11px;color:var(--muted);letter-spacing:2px}
+  .phone{
+    width:360px;height:760px;border-radius:44px;background:var(--bg);overflow:hidden;position:relative;
+    display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.07);
+    box-shadow:0 40px 90px rgba(0,0,0,.7),0 0 80px rgba(40,120,170,.10);
+  }
+  .phone::before{content:"";position:absolute;width:440px;height:440px;left:-150px;top:-140px;border-radius:50%;
+    filter:blur(70px);z-index:0;pointer-events:none;
+    background:radial-gradient(circle,rgba(44,130,180,.55) 0,transparent 70%);
+    animation:driftA 14s ease-in-out infinite alternate}
+  .phone::after{content:"";position:absolute;width:400px;height:400px;right:-140px;bottom:-120px;border-radius:50%;
+    filter:blur(70px);z-index:0;pointer-events:none;
+    background:radial-gradient(circle,rgba(34,100,150,.5) 0,transparent 70%);
+    animation:driftB 18s ease-in-out infinite alternate}
+  @keyframes driftA{0%{transform:translate(0,0)}50%{transform:translate(80px,70px) scale(1.15)}100%{transform:translate(30px,140px) scale(.94)}}
+  @keyframes driftB{0%{transform:translate(0,0)}50%{transform:translate(-80px,-60px) scale(1.12)}100%{transform:translate(-30px,-130px) scale(.95)}}
+  .phone>*{position:relative;z-index:1}
+  .statusbar{height:42px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 6px;font-size:12px;color:var(--muted);flex:none}
+  .statusbar .dots{display:flex;gap:5px}.statusbar .dots i{width:5px;height:5px;border-radius:50%;background:var(--muted)}
+  .topbar{display:flex;align-items:center;gap:10px;padding:6px 18px 14px;flex:none}
+  .back,.act{width:36px;height:36px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    display:grid;place-items:center;color:#cfe0ee;cursor:pointer}
+  .topbar .title{font-size:16px;font-weight:700;letter-spacing:1px}
+  .topbar .title small{display:block;font-size:10px;color:var(--muted);font-weight:400;letter-spacing:2px;margin-top:2px}
+  .topbar .spacer{flex:1}
+  .body{flex:1;overflow:auto;padding:0 18px 24px;display:flex;flex-direction:column;gap:14px;scrollbar-width:none}
+  .body::-webkit-scrollbar{display:none}
+  .glass{background:linear-gradient(150deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:22px;padding:16px 18px}
+  .p{font-size:14.5px;line-height:1.8;color:#dfe9f4}
+  .meta{font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#8fe3ff,#3a94c4);flex:none;display:grid;place-items:center;font-size:11px;color:#04121b;font-weight:700}
+  .avatar.fish{background:linear-gradient(135deg,#8fe3ff,#5a7fd0)}
+  .comment{display:flex;gap:10px;align-items:flex-start}
+  .comment .bubble{background:rgba(255,255,255,.05);border-radius:16px;padding:10px 13px;font-size:13.5px;line-height:1.65;flex:1}
+  .comment .bubble b{display:block;font-size:11px;color:var(--accent2);margin-bottom:3px;font-weight:600}
+  .inputbar{flex:none;display:flex;gap:8px;padding:10px 16px 16px}
+  .inputbar .in{flex:1;height:42px;border-radius:21px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    display:flex;align-items:center;padding:0 16px;font-size:13px;color:var(--muted)}
+  .inputbar .send{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--accent));display:grid;place-items:center;color:#04121b;font-weight:700}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:11px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03)}
+  .chip.on{color:var(--accent2);border-color:rgba(88,180,224,.4);background:rgba(88,180,224,.12)}
+  .field{border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.03);padding:14px 16px;font-size:13px;color:#c6d6e6}
+  .field .lab{font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:6px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}
+  .row:last-child{border-bottom:none}
+  .row .v{color:var(--muted);font-size:12px}
+  .row .sw{width:34px;height:20px;border-radius:10px;background:rgba(88,180,224,.5);position:relative;flex:none}
+  .row .sw::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#eaf7ff}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+  .cal-grid .wk{font-size:10px;color:var(--muted);padding:4px 0}
+  .cal-grid .day{height:42px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;position:relative;color:#c9d8e8}
+  .cal-grid .day.today{background:linear-gradient(160deg,rgba(88,180,224,.32),rgba(88,180,224,.08));color:var(--accent2);font-weight:700}
+  .cal-grid .day .ev{width:4px;height:4px;border-radius:50%;background:var(--accent);position:absolute;bottom:7px}
+  .cal-grid .day .fest{font-size:8px;color:#f0b46a;position:absolute;bottom:3px}
+  .card{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+  .card .t{flex:1}.card .t b{font-size:14px}.card .t span{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+  .card .arrow{color:var(--accent2)}
+  .msg{display:flex;gap:10px;align-items:flex-start;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .msg .t{flex:1}.msg .t b{font-size:13.5px;font-weight:600}
+  .msg .t p{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .msg .unread{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:6px;flex:none}
+  .section-title{font-size:10px;color:var(--muted);letter-spacing:3px;margin:6px 2px 0}
+  .big{font-size:30px;font-weight:300;line-height:1.5;color:#e6eff8}
+  .big b{color:var(--accent2);font-weight:700}
+  .footer-note{text-align:center;color:#6f859b;font-size:12px;letter-spacing:1px;margin-top:30px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--accent2);border:1px solid rgba(88,180,224,.35);border-radius:99px;padding:4px 10px;background:rgba(88,180,224,.08)}
+</style>
+</head>
+<body>
+<h1>鲸鱼日记<small>OTHER SCREENS · 设计稿</small></h1>
+<div class="gallery">
+
+  <!-- 1 记录详情 -->
+  <div class="frame">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>
+      <div class="topbar">
+        <div class="back">←</div>
+        <div class="title">记录<small>12月14日 周日 · 08:12</small></div>
+        <div class="spacer"></div>
+        <div class="act">⋯</div>
+      </div>
+      <div class="body">
+        <div class="glass">
+          <div class="meta"><span class="dot"></span><span>计划</span><span>·</span><span>已完成</span></div>
+          <p class="p" style="margin-top:10px">今天把第三章 if 学完，再把猜数字小游戏敲一遍。</p>
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <div style="width:70px;height:70px;border-radius:16px;background:linear-gradient(135deg,#2f7fa8,#8fe3ff 60%,#f0b46a);opacity:.75"></div>
+            <div style="width:70px;height:70px;border-radius:16px;background:linear-gradient(135deg,#3a2c5e,#8a6fd1);opacity:.75"></div>
+          </div>
+        </div>
+        <div class="section-title">评 论</div>
+        <div class="comment">
+          <div class="avatar fish">鱼</div>
+          <div class="bubble"><b>大肥鱼</b>学完了？那猜数字记得自己敲，别抄。</div>
+        </div>
+        <div class="comment">
+          <div class="avatar">我</div>
+          <div class="bubble"><b>我</b>敲了一半，卡在 random 那步。</div>
+        </div>
+        <div class="comment">
+          <div class="avatar fish">鱼</div>
+          <div class="bubble"><b>大肥鱼</b>import random 放最上面，然后 randint(1, 100)。</div>
+        </div>
+      </div>
+      <div class="inputbar">
+        <div class="in">写评论…</div>
+        <div class="send">↑</div>
+      </div>
+    </div>
+    <div class="cap">记录详情</div>
+  </div>
+
+  <!-- 2 发布 -->
+  <div class="frame">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>
+      <div class="topbar">
+        <div class="back">←</div>
+        <div class="title">写一条<small>12月14日 周日</small></div>
+        <div class="spacer"></div>
+        <div class="pill">记录</div>
+      </div>
+      <div class="body">
+        <div class="chips">
+          <span class="chip on">今天 · 记录</span>
+          <span class="chip" style="border:none;background:none;color:var(--muted)">类型由日期自动决定</span>
+        </div>
+        <div class="glass" style="min-height:200px">
+          <p class="p" style="color:#7e93a8">写点什么…</p>
+        </div>
+        <div class="chips">
+          <span class="chip">＋ 照片</span>
+          <span class="chip">＋ 视频</span>
+          <span class="chip">＋ 语音</span>
+        </div>
+        <div class="card" style="margin-top:4px">
+          <div class="avatar fish">鱼</div>
+          <div class="t"><b>发出去之后</b><span>大肥鱼会来评论，不用手动叫</span></div>
+        </div>
+      </div>
+      <div class="inputbar">
+        <div class="in">发布后会排进今天的记录里</div>
+        <div class="send">✓</div>
+      </div>
+    </div>
+    <div class="cap">发布页</div>
+  </div>
+
+  <!-- 3 日历 -->
+  <div class="frame">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>
+      <div class="topbar">
+        <div class="back">←</div>
+        <div class="title">2026 年 12 月<small>日 历</small></div>
+        <div class="spacer"></div>
+        <div class="pill">报告</div>
+      </div>
+      <div class="body">
+        <div class="glass">
+          <div class="cal-grid">
+            <span class="wk">一</span><span class="wk">二</span><span class="wk">三</span><span class="wk">四</span><span class="wk">五</span><span class="wk">六</span><span class="wk">日</span>
+            <span class="day">1</span><span class="day">2</span><span class="day">3</span><span class="day">4</span><span class="day">5</span><span class="day">6</span><span class="day">7</span>
+            <span class="day">8<i class="ev"></i></span><span class="day">9</span><span class="day">10<i class="ev"></i></span><span class="day">11</span><span class="day">12<i class="ev"></i></span><span class="day">13<i class="ev"></i></span><span class="day today">14<i class="ev"></i></span>
+            <span class="day">15</span><span class="day">16</span><span class="day">17</span><span class="day">18</span><span class="day">19</span><span class="day">20</span><span class="day">21</span>
+            <span class="day">22<span class="fest">冬至</span></span><span class="day">23</span><span class="day">24<span class="fest">平安夜</span></span><span class="day">25<span class="fest">圣诞</span></span><span class="day">26</span><span class="day">27</span><span class="day">28</span>
+            <span class="day">29</span><span class="day">30</span><span class="day">31</span>
+          </div>
+        </div>
+        <div class="section-title">报 告</div>
+        <div class="card"><div class="t"><b>月报 · 12 月</b><span>还没过完，继续努力</span></div><span class="arrow">→</span></div>
+        <div class="card"><div class="t"><b>年报 · 2026</b><span>还没过完，继续努力</span></div><span class="arrow">→</span></div>
+      </div>
+    </div>
+    <div class="cap">日历页</div>
+  </div>
+
+  <!-- 4 消息 -->
+  <div class="frame">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>
+      <div class="topbar">
+        <div class="back">←</div>
+        <div class="title">消息<small>2 条未读</small></div>
+        <div class="spacer"></div>
+        <div class="pill">全部已读</div>
+      </div>
+      <div class="body">
+        <div class="glass" style="padding:4px 18px">
+          <div class="msg">
+            <div class="avatar fish">鱼</div>
+            <div class="t"><b>大肥鱼回复了你</b><p>学完了？那猜数字记得自己敲，别抄。</p></div>
+            <span class="unread"></span>
+          </div>
+          <div class="msg">
+            <div class="avatar fish">鱼</div>
+            <div class="t"><b>大肥鱼回复了你</b><p>今天节奏比前几天稳，继续。</p></div>
+            <span class="unread"></span>
+          </div>
+          <div class="msg">
+            <div class="avatar">⏰</div>
+            <div class="t"><b>计划提醒</b><p>昨天的计划「学完 if」还没标完成。</p></div>
+          </div>
+          <div class="msg" style="border-bottom:none">
+            <div class="avatar">📄</div>
+            <div class="t"><b>日报已生成</b><p>12 月 13 日的日报，点开看看。</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">消息页</div>
+  </div>
+
+  <!-- 5 设置 -->
+  <div class="frame">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>
+      <div class="topbar">
+        <div class="back">←</div>
+        <div class="title">设置</div>
+        <div class="spacer"></div>
+      </div>
+      <div class="body">
+        <div class="section-title">外 观</div>
+        <div class="glass" style="padding:4px 18px">
+          <div class="row"><span>字号</span><span class="v">标准 ›</span></div>
+          <div class="row"><span>背景照片</span><span class="v">未设置 ›</span></div>
+          <div class="row"><span>背景明暗</span><span class="v">80% ›</span></div>
+        </div>
+        <div class="section-title">模 型</div>
+        <div class="glass" style="padding:4px 18px">
+          <div class="row"><span>API Key</span><span class="v">已设置 ›</span></div>
+          <div class="row"><span>模型</span><span class="v">deepseek-flash ›</span></div>
+          <div class="row"><span>报告带图</span><span class="sw"></span></div>
+        </div>
+        <div class="section-title">语 音</div>
+        <div class="glass" style="padding:4px 18px">
+          <div class="row"><span>语音模型</span><span class="v">已导入 ›</span></div>
+        </div>
+        <div class="section-title">数 据</div>
+        <div class="glass" style="padding:4px 18px">
+          <div class="row"><span>备份</span><span class="v">导出 zip ›</span></div>
+          <div class="row"><span>恢复</span><span class="v">从 zip 恢复 ›</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">设置页</div>
+  </div>
+
+  <!-- 6 报告 -->
+  <div class="frame">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i></i><i></i><i></i><i></i></span></div>
+      <div class="topbar">
+        <div class="back">←</div>
+        <div class="title">日报<small>12 月 14 日 · 周日</small></div>
+        <div class="spacer"></div>
+        <div class="pill">导出</div>
+      </div>
+      <div class="body">
+        <div class="glass" style="border-left:3px solid var(--accent)">
+          <div class="meta"><span class="dot"></span><span>今日小结</span></div>
+          <p class="p" style="margin-top:10px">今天三件事都动了：上午学习、下午画画、晚上编程。节奏比前几天稳。</p>
+        </div>
+        <div class="glass">
+          <div class="meta"><span class="dot"></span><span>计划复盘</span></div>
+          <p class="p" style="margin-top:10px">「学完第三章 if」已完成；「猜数字」做了一半，卡在 random 那步。</p>
+        </div>
+        <div class="glass">
+          <div class="meta"><span class="dot"></span><span>一条改法</span></div>
+          <p class="p" style="margin-top:10px">明天先把 random 弄明白，再开第三章后半段，别两个一起上。</p>
+        </div>
+      </div>
+    </div>
+    <div class="cap">报告详情页</div>
+  </div>
+
+</div>
+<p class="footer-note">深色 · 玻璃 · 涌动背景 —— 与首页 v2 同一套语言</p>
+</body>
+</html>

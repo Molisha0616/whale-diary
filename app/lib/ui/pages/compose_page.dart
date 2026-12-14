@@ -8,6 +8,7 @@ import '../../models/entry.dart';
 import '../../models/entry_media.dart';
 import '../../services/fish_service.dart';
 import '../../services/media_service.dart';
+import '../widgets/glass_panel.dart';
 import '../widgets/voice_sheet.dart';
 import '../../store/app_db.dart';
 
@@ -56,7 +57,7 @@ class _ComposePageState extends State<ComposePage> {
   Future<void> _addPhoto() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: const Color(0xFF141414),
+      backgroundColor: const Color(0xFF0E1620),
       builder: (_) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -106,7 +107,7 @@ class _ComposePageState extends State<ComposePage> {
   Future<void> _addVideo() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: const Color(0xFF141414),
+      backgroundColor: const Color(0xFF0E1620),
       builder: (_) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -187,7 +188,28 @@ class _ComposePageState extends State<ComposePage> {
   Widget build(BuildContext context) {
     final title = DateFormat('M月d日').format(widget.day);
     return Scaffold(
-      appBar: AppBar(title: Text('写 $title')),
+      appBar: AppBar(
+        title: Text('写 $title'),
+        actions: [
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0x1F58B4E0),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: const Color(0x5558B4E0)),
+              ),
+              child: Text(
+                _type == 'plan'
+                    ? '计划'
+                    : (_type == 'message' ? '寄语' : '记录'),
+                style: const TextStyle(fontSize: 11, color: Color(0xFF8FE3FF)),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -285,19 +307,25 @@ class _ComposePageState extends State<ComposePage> {
                 ),
               const SizedBox(height: 12),
               Expanded(
-                child: TextField(
-                  controller: _controller,
-                  focusNode: _focus,
-                  maxLines: null,
-                  expands: true,
-                  textAlignVertical: TextAlignVertical.top,
-                  style: const TextStyle(fontSize: 16, height: 1.5),
-                  decoration: InputDecoration(
-                    hintText: _isTomorrow
-                        ? '明天准备干什么？'
-                        : (_isFuture ? '给那天留句话…' : '今天干了什么？'),
-                    hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
-                    border: InputBorder.none,
+                child: GlassPanel(
+                  padding: EdgeInsets.zero,
+                  blur: false,
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focus,
+                    maxLines: null,
+                    expands: true,
+                    textAlignVertical: TextAlignVertical.top,
+                    style: const TextStyle(fontSize: 16, height: 1.6),
+                    decoration: InputDecoration(
+                      contentPadding: const EdgeInsets.all(16),
+                      hintText: _isTomorrow
+                          ? '明天准备干什么？'
+                          : (_isFuture ? '给那天留句话…' : '今天干了什么？'),
+                      hintStyle:
+                          TextStyle(color: Colors.white.withValues(alpha: 0.3)),
+                      border: InputBorder.none,
+                    ),
                   ),
                 ),
               ),
@@ -314,15 +342,18 @@ class _ComposePageState extends State<ComposePage> {
                   ElevatedButton(
                     onPressed: _saving ? null : _publish,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2BB673),
-                      foregroundColor: Colors.white,
+                      backgroundColor: const Color(0xFF58B4E0),
+                      foregroundColor: const Color(0xFF04121B),
+                      elevation: 0,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 28, vertical: 12),
+                          horizontal: 30, vertical: 12),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(99),
                       ),
                     ),
-                    child: const Text('发布', style: TextStyle(fontSize: 15)),
+                    child: const Text('发布',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
@@ -336,16 +367,21 @@ class _ComposePageState extends State<ComposePage> {
   Widget _toolButton(IconData icon, String label, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Column(
+      borderRadius: BorderRadius.circular(99),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0x0DFFFFFF),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: const Color(0x14FFFFFF)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 22, color: Colors.white.withValues(alpha: 0.8)),
-            const SizedBox(height: 4),
+            Icon(icon, size: 17, color: const Color(0xFF8FE3FF)),
+            const SizedBox(width: 6),
             Text(label,
-                style: TextStyle(
-                    fontSize: 11, color: Colors.white.withValues(alpha: 0.5))),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFCFE0EE))),
           ],
         ),
       ),

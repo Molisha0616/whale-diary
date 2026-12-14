@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鲸鱼日记 · App 图标设计稿 v2</title>
+<style>
+  :root{--bg:#05080d;--text:#eef4fa;--muted:#7e93a8;--accent:#58b4e0;--accent2:#8fe3ff;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:radial-gradient(circle at 50% 0,#0c2233 0,#05080d 55%,#020406 100%);
+    color:var(--text);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:26px}
+  h1{font-size:18px;font-weight:700;letter-spacing:3px;color:#cfe6f5;text-align:center}
+  h1 small{display:block;text-align:center;font-size:11px;color:var(--muted);letter-spacing:4px;font-weight:400;margin-top:6px}
+  .hero{width:300px;height:300px;filter:drop-shadow(0 30px 60px rgba(0,0,0,.6)) drop-shadow(0 0 60px rgba(60,160,220,.18))}
+  .hero svg{width:100%;height:100%;display:block;border-radius:22%}
+  .sizes{display:flex;align-items:flex-end;gap:26px;flex-wrap:wrap;justify-content:center}
+  .size-item{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:11px}
+  .size-item svg{display:block;border-radius:22%}
+  .lockup{display:flex;align-items:center;gap:14px;padding:16px 22px;border-radius:26px;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px)}
+  .lockup svg{width:64px;height:64px;border-radius:18px}
+  .lockup .t{line-height:1.25}
+  .lockup .t b{font-size:19px;letter-spacing:2px}
+  .lockup .t span{display:block;font-size:11px;color:var(--muted);letter-spacing:2px;margin-top:3px}
+  .variants{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+  .variant{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+  .variant svg{width:120px;height:120px;border-radius:28px}
+  .shapes{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+  .shape{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+  .shape .mask{width:120px;height:120px;overflow:hidden;display:grid;place-items:center}
+  .shape .mask.circle{border-radius:50%}
+  .shape .mask.rounded{border-radius:28px}
+  .shape .mask.adaptive{border-radius:34%}
+  .shape .mask svg{width:118px;height:118px}
+  .note{font-size:12px;color:#6f859b;max-width:560px;text-align:center;line-height:1.8}
+</style>
+</head>
+<body>
+
+<!-- 图标母版：几何鲸 + 日记本 + 构成主义斜带 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="ibg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c2135"/>
+      <stop offset="1" stop-color="#050d15"/>
+    </linearGradient>
+    <linearGradient id="iwhale" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fd0f2"/>
+      <stop offset="1" stop-color="#2f86b8"/>
+    </linearGradient>
+    <linearGradient id="ilight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6fbff"/>
+      <stop offset="1" stop-color="#cfe0ee"/>
+    </linearGradient>
+    <clipPath id="whaleBodyClip">
+      <path d="M58 300 C58 240 140 200 230 200 C310 200 360 245 382 292 C404 340 356 380 276 384 C190 388 128 380 92 362 C70 350 58 328 58 300 Z"/>
+    </clipPath>
+    <symbol id="whaleIcon" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="116" fill="url(#ibg)"/>
+      <!-- 构成主义斜带 -->
+      <path d="M-40 400 L552 120 L552 205 L-40 485 Z" fill="#0f2b42"/>
+      <path d="M-40 400 L552 120" stroke="#e5934a" stroke-width="9"/>
+      <!-- 鲸鱼：拉长身 + 几何尾 -->
+      <path d="M58 300 C58 240 140 200 230 200 C310 200 360 245 382 292 C404 340 356 380 276 384 C190 388 128 380 92 362 C70 350 58 328 58 300 Z" fill="url(#iwhale)"/>
+      <path d="M372 282 L474 216 C486 208 496 222 488 234 L452 292 L488 350 C496 362 486 376 474 368 L372 314 Z" fill="url(#iwhale)"/>
+      <g clip-path="url(#whaleBodyClip)">
+        <path d="M40 336 C150 382 270 386 400 330 L400 420 L40 420 Z" fill="#e9f7ff" opacity=".92"/>
+      </g>
+      <circle cx="172" cy="268" r="10" fill="#06121d"/>
+      <!-- 日记本：几何块 + 书脊 + 书签 -->
+      <g transform="rotate(6 370 180)">
+        <rect x="318" y="92" width="116" height="150" rx="10" fill="url(#ilight)"/>
+        <rect x="318" y="92" width="14" height="150" rx="4" fill="#e5934a"/>
+        <rect x="350" y="124" width="64" height="9" rx="4" fill="#9bb4c8"/>
+        <rect x="350" y="148" width="50" height="9" rx="4" fill="#b7c9d8"/>
+        <rect x="350" y="172" width="58" height="9" rx="4" fill="#b7c9d8"/>
+        <path d="M390 242 L390 282 L402 272 L414 282 L414 242 Z" fill="#e5934a"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<h1>鲸鱼日记<small>APP ICON · 构成主义 · 简约版</small></h1>
+
+<svg class="hero" viewBox="0 0 512 512"><use href="#whaleIcon"/></svg>
+
+<div class="sizes">
+  <div class="size-item"><svg width="126" height="126" viewBox="0 0 512 512"><use href="#whaleIcon"/></svg><span>126 × 126</span></div>
+  <div class="size-item"><svg width="88" height="88" viewBox="0 0 512 512"><use href="#whaleIcon"/></svg><span>88 × 88</span></div>
+  <div class="size-item"><svg width="56" height="56" viewBox="0 0 512 512"><use href="#whaleIcon"/></svg><span>56 × 56</span></div>
+  <div class="size-item"><svg width="32" height="32" viewBox="0 0 512 512"><use href="#whaleIcon"/></svg><span>32 × 32</span></div>
+</div>
+
+<div class="variants">
+  <div class="variant">
+    <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#f2f7fb"/>
+      <circle cx="196" cy="306" r="118" fill="#3a94c4"/>
+      <path d="M300 288 L402 222 C414 214 424 228 416 240 L380 292 L416 344 C424 356 414 370 402 362 L300 324 Z" fill="#3a94c4"/>
+      <circle cx="250" cy="270" r="10" fill="#0c2135"/>
+      <g transform="rotate(6 370 180)">
+        <rect x="318" y="92" width="116" height="150" rx="10" fill="#0b1c2c"/>
+        <rect x="318" y="92" width="14" height="150" rx="4" fill="#e5934a"/>
+        <rect x="350" y="124" width="64" height="9" rx="4" fill="#4e6b84"/>
+        <rect x="350" y="148" width="50" height="9" rx="4" fill="#3a546b"/>
+        <rect x="350" y="172" width="58" height="9" rx="4" fill="#3a546b"/>
+        <path d="M390 242 L390 282 L402 272 L414 282 L414 242 Z" fill="#e5934a"/>
+      </g>
+    </svg>
+    <span>浅底版</span>
+  </div>
+  <div class="variant">
+    <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#0a1522"/>
+      <circle cx="196" cy="306" r="118" fill="#2f749b"/>
+      <path d="M300 288 L402 222 C414 214 424 228 416 240 L380 292 L416 344 C424 356 414 370 402 362 L300 324 Z" fill="#2f749b"/>
+      <circle cx="250" cy="270" r="10" fill="#04121b"/>
+      <g transform="rotate(6 370 180)">
+        <rect x="318" y="92" width="116" height="150" rx="10" fill="#d9e6f0"/>
+        <rect x="318" y="92" width="14" height="150" rx="4" fill="#e5934a"/>
+        <rect x="350" y="124" width="64" height="9" rx="4" fill="#7d95ab"/>
+        <rect x="350" y="148" width="50" height="9" rx="4" fill="#93a9bc"/>
+        <rect x="350" y="172" width="58" height="9" rx="4" fill="#93a9bc"/>
+        <path d="M390 242 L390 282 L402 272 L414 282 L414 242 Z" fill="#e5934a"/>
+      </g>
+    </svg>
+    <span>暗底版</span>
+  </div>
+</div>
+
+<div class="shapes">
+  <div class="shape"><div class="mask circle"><svg viewBox="0 0 512 512"><use href="#whaleIcon"/></svg></div><span>圆形遮罩</span></div>
+  <div class="shape"><div class="mask rounded"><svg viewBox="0 0 512 512"><use href="#whaleIcon"/></svg></div><span>圆角矩形</span></div>
+  <div class="shape"><div class="mask adaptive"><svg viewBox="0 0 512 512"><use href="#whaleIcon"/></svg></div><span>自适应 34%</span></div>
+</div>
+
+<div class="lockup">
+  <svg viewBox="0 0 512 512"><use href="#whaleIcon"/></svg>
+  <div class="t"><b>鲸鱼日记</b><span>WHALE DIARY</span></div>
+</div>
+
+<p class="note">构成主义方向：圆 + 三角 + 矩形 + 斜带，几何块面拼出鲸鱼和日记本，一点暖橙做点缀。<br>没有 Q 版五官，缩小到 56 仍能认。</p>
+</body>
+</html>

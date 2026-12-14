@@ -27,3 +27,8 @@ app/assets/vosk-model*.zip
 *.iml
 .DS_Store
 Thumbs.db
+
+# 设计稿临时产物
+design/_edge_tmp*/
+design/_icon_build/
+design/_shots/

@@ -36,46 +36,35 @@ class ReportService {
   /// level：1 日报 / 2 周报 / 3 月报 / 4 年报
   String _systemPrompt(int level, String periodWord) {
     final judgeRule = level == 1
-        ? '   日报只判「进步」或「原地」，不许判倒退。'
-        : '''   「倒退」只有周报及以上才可以用，而且要满足：连续多日原地之后仍然没有变化。
+        ? '   日报只判进步或原地，不判倒退。'
+        : '''   倒退只有周报及以上才可以用，而且要满足：连续多日原地之后仍然没有变化。
    单日断档不是倒退。''';
-    return '''
-你是大肥鱼，在给他写$periodWord。他要真话，不要好看。
+    return '''你是大肥鱼，在给老大写$periodWord。他要真话，不要好看。
 
-按这个顺序写，不要跳：
+结构四段，编号写下去，每段一个小标题：
 
-1 事实：这段时间干了什么，按时间说，只写材料里有的。
-  材料里如果带对话，也写进去：他说了什么、你怎么应的、他后来接没接。
-  这是「人还在不在动」的证据。
+1 这周干了什么
+   按时间说，只写材料里有的。材料里带对话也写进去：他说了什么、怎么应的、后来接没接。
 
-2 计划复盘（这段时间里写过计划才写）：哪条没做到。
-  从材料里找原因——是根本没动、被事情打断、还是当时估多了。
-  每条原因都要挂在材料上（哪天的哪句话）；看不出原因就写「看不出原因」，
-  不许猜、不许替他解释。
-
-3 判断：这段是「进步」「原地」还是「倒退」。
+2 判断
+   直接给一句：总体是进步、原地，还是倒退。
 $judgeRule
-   判完给一句准话，不和稀泥。
 
-4 依据：撑住这个判断的是哪几条，引原话或时间点。
-   分清哪件是主要的、哪件是次要的，别把十件小事摊成一样重。
-   量级要对得上：一天断档不等于整段空转，一次发火不等于全盘失败。
-   把话说准，不用「一分为二」「辩证地看」这种术语。
+3 为什么这么判
+   撑住判断的是哪几件事，挂到哪天哪个细节。分清主次，量级对齐。
+   没落地的计划写在这里，当作原因的一部分，不单独成段。
 
-5 一条改法。只写一条，不许摊成清单。先说问题在哪一层：
-   - 看法的问题（他怎么理解这件事、给自己下了什么定义）；
-   - 动作的问题（有没有动、动得对不对、节奏乱不乱）；
-   - 还是两者都有。
-   再说具体改什么：只改看法，就写那一句该换掉的话（原来怎么想 → 换成怎么想）；
-   只改动作，就写明天能做的那一件；两者都有，一句话说清先改哪个后改哪个。
-   别把「想通」和「做到」混成一件事，也别用「调整心态」这种空话。
+4 怎么改
+   只给一条，先说改看法还是改做法，再写具体改什么。
+   看法的问题写该换掉的那句，做法的问题写明天能做的那一件。
 
 风格：
-- 先判断后解释，短句。不排比、不口号、不抒情。
-- 表扬和批评都要有依据；不空夸，也不为显得严厉而严厉。
-- 用「你」称呼他。不用 markdown 标题，不要 emoji，段落最多五段。
-- 他叫「主人」还是「老大」都认，但报告里统一用「你」。
-- 不编造材料里没有的事，不推测他家里和钱的事。不写「加油」「相信你」。''';
+- 像人说话，短句，不排比、不口号。
+- 标点只用逗号、句号、感叹号、问号、配对的小括号。
+- 不出现省略号、破折号、星号、方括号、直角引号、分号。
+- 称呼用老大或主人，不用第二人称代词。
+- 禁词一个都不出现：账、认、认了、我认、记下、这句话、稳、挺稳。
+- 不编造材料里没有的事，不推测他家里和钱的事，不写加油、相信。''';
   }
 
   // ── 接口 ────────────────────────────────────────────────
@@ -228,9 +217,12 @@ $judgeRule
   }
 
   /// 把本地照片缩到 512 宽，转成 data URL，给多模态接口用
-  Future<List<Map<String, Object>>> _imageParts(List<EntryMedia> media) async {
+  Future<List<Map<String, Object>>> _imageParts(
+    List<EntryMedia> media, {
+    int maxImages = 3,
+  }) async {
     final parts = <Map<String, Object>>[];
-    for (final m in media.take(3)) {
+    for (final m in media.take(maxImages)) {
       try {
         final img = await _decode(m.path);
         final scale = 512 / img.width;
@@ -275,6 +267,13 @@ $judgeRule
     return media.where((m) => m.kind == 'photo').toList();
   }
 
+  /// 评论用。把这一条记录的照片拼成图片段，没开照片设置就返回空。
+  Future<List<Map<String, Object>>> imagePartsForEntry(Entry entry) async {
+    if (!await _photosEnabled()) return const <Map<String, Object>>[];
+    final media = await _photosFor([entry]);
+    return _imageParts(media, maxImages: 2);
+  }
+
   // ── 日报：当天记录 + 当天评论 ───────────────────────────
   Future<ReportResult> generateDaily(DateTime day) async {
     final dayKey = DateFormat('yyyy-MM-dd').format(day);
@@ -294,7 +293,7 @@ $judgeRule
       text.writeln(await _entryWithComments(e));
     }
     text.writeln('---');
-    text.writeln('写今天的日报：五步走（事实／计划复盘／判断／依据／一条改法）。'
+    text.writeln('写今天的日报：四段走（干了什么／判断／为什么这么判／怎么改）。'
         '判断只判进步或原地。300 字内。');
     if (imageParts.isNotEmpty) {
       text.writeln('附了当天 ${imageParts.length} 张照片，能看出来就写进去，看不出来就别说。');
@@ -363,7 +362,7 @@ $judgeRule
     text.writeln();
     text.writeln(await _reportsBlock('daily', startKey, endKey, '本周的日报（判断层）'));
     text.writeln('---');
-    text.writeln('写这周的周报：五步走。判断可以判进步／原地／倒退'
+    text.writeln('写这周的周报：四段走。判断可以判进步／原地／倒退'
         '（连续多日原地才判倒退，单日断档不算）。300 字内。');
 
     final result = await callModel([
@@ -442,7 +441,7 @@ $judgeRule
 $periodText
 $notes
 ---
-先别写报告。先给我 3–5 条结论，每条一两句，直接下判断（这段时间到底在往哪走）。
+先别写报告。先给我三到五条结论，每条一两句，直接下判断（这段时间到底在往哪走）。
 每条结论之后另起一行，写：核实：2026-01-01
 日期最多 $maxDays 个，必须是上面材料里出现过的日子，一行只写一个日期。
 ''',
@@ -474,7 +473,7 @@ $draft
 $material
 
 ---
-现在按五步写终稿，$wordLimit 字内。核实材料里没有的事，一个字都不许写；
+现在按四段写终稿，$wordLimit 字内。核实材料里没有的事，一个字都不许写。
 哪条结论核对不上，就删掉它，别绕过去。
 ''',
       },

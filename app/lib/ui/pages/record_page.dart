@@ -8,6 +8,7 @@ import '../../models/entry_comment.dart';
 import '../../models/entry_media.dart';
 import '../../services/fish_service.dart';
 import '../../store/app_db.dart';
+import '../widgets/glass_panel.dart';
 import 'video_page.dart';
 
 class RecordPage extends StatefulWidget {
@@ -92,32 +93,41 @@ class _RecordPageState extends State<RecordPage> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                     children: [
-                      if (_entry != null) ...[
-                        Text(
-                          DateFormat('yyyy年M月d日 HH:mm').format(
-                            DateTime.fromMillisecondsSinceEpoch(
-                                _entry!.createdAt),
-                          ),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white.withOpacity(0.4),
+                      if (_entry != null)
+                        GlassPanel(
+                          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                DateFormat('yyyy年M月d日 HH:mm').format(
+                                  DateTime.fromMillisecondsSinceEpoch(
+                                      _entry!.createdAt),
+                                ),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  letterSpacing: 1,
+                                  color: Colors.white.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              if (_media.isNotEmpty) ...[
+                                _mediaStrip(),
+                                const SizedBox(height: 12),
+                              ],
+                              SelectableText(
+                                _entry!.body,
+                                style:
+                                    const TextStyle(fontSize: 16, height: 1.7),
+                              ),
+                              if (_entry!.type == 'plan')
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 16),
+                                  child: _planMark(),
+                                ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        if (_media.isNotEmpty) ...[
-                          _mediaStrip(),
-                          const SizedBox(height: 12),
-                        ],
-                        SelectableText(
-                          _entry!.body,
-                          style: const TextStyle(fontSize: 16, height: 1.6),
-                        ),
-                        if (_entry!.type == 'plan')
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: _planMark(),
-                          ),
-                      ],
                       const SizedBox(height: 20),
                       Divider(color: Colors.white.withOpacity(0.08)),
                       const SizedBox(height: 12),
@@ -235,8 +245,8 @@ class _RecordPageState extends State<RecordPage> {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       decoration: const BoxDecoration(
-        color: Color(0xFF141414),
-        border: Border(left: BorderSide(color: Color(0xFF4FA3D1), width: 2)),
+        color: Color(0x14FFFFFF),
+        border: Border(left: BorderSide(color: Color(0xFF58B4E0), width: 2)),
       ),
       child: Text(
         '$who：${_snippet(q.body, 40)}',
@@ -251,8 +261,11 @@ class _RecordPageState extends State<RecordPage> {
 
   Widget _commentTile(EntryComment c) {
     final q = _byId(c.quoteId);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+    return GlassPanel(
+      margin: const EdgeInsets.only(bottom: 12),
+      radius: 18,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      blur: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -297,7 +310,7 @@ class _RecordPageState extends State<RecordPage> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFF1C1C1C))),
+          border: Border(top: BorderSide(color: Color(0x14FFFFFF))),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -355,16 +368,30 @@ class _RecordPageState extends State<RecordPage> {
                         borderSide: BorderSide.none,
                       ),
                       filled: true,
-                      fillColor: const Color(0xFF161616),
+                      fillColor: const Color(0x12FFFFFF),
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: _sendComment,
-                  icon: const Icon(Icons.send, size: 20),
-                  color: const Color(0xFF4FA3D1),
+                InkWell(
+                  onTap: _sendComment,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    margin: const EdgeInsets.only(left: 6),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF8FE3FF), Color(0xFF58B4E0)],
+                      ),
+                    ),
+                    child: const Icon(Icons.send,
+                        size: 18, color: Color(0xFF04121B)),
+                  ),
                 ),
               ],
             ),

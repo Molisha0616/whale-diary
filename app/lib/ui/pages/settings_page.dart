@@ -14,6 +14,7 @@ import '../../services/fish_service.dart';
 import '../../services/restore_service.dart';
 import '../../services/report_service.dart';
 import '../../store/app_db.dart';
+import '../widgets/glass_panel.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -89,39 +90,23 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
-  Future<void> _test() async {
-    setState(() {
-      _testing = true;
-      _testResult = '测试中…';
-    });
+  Future<String> _test() async {
     final key = await _secure.read(key: 'api_key') ?? _keyCtrl.text.trim();
     final base = _baseCtrl.text.trim();
     final model = _modelCtrl.text.trim();
     await AppDb.instance.setSetting('api_model', model);
     await AppDb.instance.setSetting('api_base', base);
-    if (key.isEmpty) {
-      setState(() {
-        _testing = false;
-        _testResult = '没有密钥，先填一个再测';
-      });
-      return;
-    }
+    if (key.isEmpty) return '没有密钥，先填一个再测';
     try {
       final resp = await http
           .get(Uri.parse('$base/models'),
               headers: {'Authorization': 'Bearer $key'})
           .timeout(const Duration(seconds: 12));
-      setState(() {
-        _testing = false;
-        _testResult = resp.statusCode == 200
-            ? '连接成功（HTTP 200，模型 $model）'
-            : '连接失败：HTTP ${resp.statusCode}';
-      });
+      return resp.statusCode == 200
+          ? '连接成功（HTTP 200，模型 $model）'
+          : '连接失败：HTTP ${resp.statusCode}';
     } catch (e) {
-      setState(() {
-        _testing = false;
-        _testResult = '连接失败：${e.runtimeType}';
-      });
+      return '连接失败：${e.runtimeType}';
     }
   }
 
@@ -139,186 +124,396 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bg = AppSettings.bgImage.value;
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('设置')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
         children: [
-          _section('外观'),
-          _fontRow(),
-          const SizedBox(height: 16),
-          _bgRow(),
-          if (AppSettings.bgImage.value != null) ...[
-            const SizedBox(height: 12),
-            _section('背景明暗'),
-            const SizedBox(height: 6),
-            _overlayRow(),
-          ],
-          const SizedBox(height: 24),
-          _section('语音模型（离线转写）'),
-          const SizedBox(height: 6),
-          Text(
-            _modelName == null ? '未导入' : '当前：$_modelName',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.6),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '导入官方大模型 vosk-model-cn-0.22.zip（约 1.3GB），解压后占 2GB 左右，'
-            '导入时别退出，几分钟。',
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.5,
-              color: Colors.white.withValues(alpha: 0.4),
-            ),
-          ),
-          const SizedBox(height: 6),
-          OutlinedButton.icon(
-            onPressed: _importing ? null : _importModel,
-            icon: const Icon(Icons.memory_outlined, size: 18),
-            label: Text(_importing ? '导入中…' : '导入语音模型（.zip）'),
-          ),
+          _section('外 观'),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _cleaning ? null : _cleanupStorage,
-            icon: const Icon(Icons.cleaning_services_outlined, size: 18),
-            label: Text(_cleaning ? '清理中…' : '清理旧模型与缓存'),
-          ),
-          const SizedBox(height: 24),
-          _section('API（日报／周报／月报／年报用）'),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _keyCtrl,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: _hasKey ? '密钥已保存（输入新的可替换）' : '填入 API Key',
-              hintText: 'sk-…',
-              isDense: true,
-              border: const OutlineInputBorder(),
+          _card([
+            _row(
+              '字号',
+              value: _fontLabel(AppSettings.fontScale.value),
+              onTap: _openFontDialog,
             ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextButton(
-                  onPressed: _saveKey,
-                  child: const Text('保存密钥'),
-                ),
+            _row(
+              '背景照片',
+              value: bg == null ? '未设置' : '已设置',
+              onTap: _pickBackground,
+            ),
+            if (bg != null)
+              _row(
+                '背景明暗',
+                value: '${(AppSettings.bgOverlay.value * 100).round()}%',
+                onTap: _openOverlayDialog,
               ),
-              Expanded(
-                child: TextButton(
-                  onPressed: _hasKey ? _clearKey : null,
-                  child: const Text('清空密钥'),
-                ),
+            if (bg != null)
+              _row(
+                '移除背景',
+                onTap: () async {
+                  await AppSettings.clearBackground();
+                  if (mounted) setState(() {});
+                },
               ),
-            ],
-          ),
-          TextField(
-            controller: _modelCtrl,
-            decoration: const InputDecoration(
-              labelText: '模型名（官方：deepseek-flash / deepseek-v4-pro）',
-              isDense: true,
-              border: OutlineInputBorder(),
-            ),
-          ),
+          ]),
+          const SizedBox(height: 22),
+          _section('模 型'),
           const SizedBox(height: 8),
-          TextField(
-            controller: _baseCtrl,
-            decoration: const InputDecoration(
-              labelText: '接口地址',
-              isDense: true,
-              border: OutlineInputBorder(),
+          _card([
+            _row(
+              'API Key',
+              value: _hasKey ? '已设置' : '未设置',
+              onTap: _openKeyDialog,
             ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              ElevatedButton(
-                onPressed: _testing ? null : _test,
-                child: Text(_testing ? '测试中…' : '测试连接'),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  _testResult,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _testResult.startsWith('连接成功')
-                        ? const Color(0xFF6FCF97)
-                        : Colors.white.withValues(alpha: 0.55),
+            _row(
+              '模型',
+              value: _modelCtrl.text,
+              onTap: _openModelDialog,
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  const Text('报告带图', style: TextStyle(fontSize: 14.5)),
+                  const Spacer(),
+                  Switch(
+                    value: _photosInReport,
+                    onChanged: (v) async {
+                      setState(() => _photosInReport = v);
+                      await AppDb.instance
+                          .setSetting('report_photos', v ? '1' : '0');
+                    },
                   ),
-                ),
-              ),
-            ],
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('报告附图（512px 缩略图）'),
-            subtitle: Text(
-              '关掉后报告只发文字，照片不出手机',
-              style: TextStyle(
-                fontSize: 11,
-                color: Colors.white.withValues(alpha: 0.45),
+                ],
               ),
             ),
-            value: _photosInReport,
-            onChanged: (v) async {
-              setState(() => _photosInReport = v);
-              await AppDb.instance.setSetting('report_photos', v ? '1' : '0');
-            },
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _generating ? null : _generatePreview,
-            icon: const Icon(Icons.description_outlined, size: 18),
-            label: Text(_generating ? '生成中…' : '立即生成今天的日报（预览）'),
-          ),
+            _row(
+              '生成今天的日报（预览）',
+              onTap: _generating ? null : _generatePreview,
+            ),
+            _row(
+              '看她怎么想的',
+              value: '最近 20 次',
+              onTap: _showFishLog,
+            ),
+          ]),
+          const SizedBox(height: 22),
+          _section('语 音'),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _showFishLog,
-            icon: const Icon(Icons.bug_report_outlined, size: 18),
-            label: const Text('看她怎么想的（最近 20 次）'),
-          ),
-          const SizedBox(height: 24),
-          _section('备份'),
-          const SizedBox(height: 6),
+          _card([
+            _row(
+              '语音模型',
+              value: _modelName == null ? '未导入' : '已导入',
+              onTap: _openSpeechDialog,
+            ),
+          ]),
+          const SizedBox(height: 22),
+          _section('数 据'),
+          const SizedBox(height: 8),
+          _card([
+            _row(
+              '备份',
+              value: _backingUp ? '打包中…' : '导出 zip',
+              onTap: _backingUp ? null : _exportBackup,
+            ),
+            _row(
+              '恢复',
+              value: _restoring ? '恢复中…' : '从 zip 恢复',
+              onTap: _restoring ? null : _restoreBackup,
+            ),
+          ]),
+          const SizedBox(height: 22),
           Text(
-            '导出会把文字、照片、评论、报告打成一个 zip；密钥和语音模型不进备份。',
+            '鲸鱼日记 2.0.0 · 全本地存储，照片在 App 私有目录，密钥在系统 KeyStore。',
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11,
-              height: 1.5,
-              color: Colors.white.withValues(alpha: 0.4),
-            ),
-          ),
-          const SizedBox(height: 6),
-          OutlinedButton.icon(
-            onPressed: _backingUp ? null : _exportBackup,
-            icon: const Icon(Icons.archive_outlined, size: 18),
-            label: Text(_backingUp ? '打包中…' : '导出备份（.zip）'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _restoring ? null : _restoreBackup,
-            icon: const Icon(Icons.settings_backup_restore, size: 18),
-            label: Text(_restoring ? '恢复中…' : '从备份恢复（.zip）'),
-          ),
-          const SizedBox(height: 24),
-          _section('关于'),
-          const SizedBox(height: 6),
-          Text(
-            '鲸鱼日记 1.2.1 · 全本地存储，照片在 App 私有目录，密钥在系统 KeyStore。',
-            style: TextStyle(
-              fontSize: 12,
               height: 1.6,
-              color: Colors.white.withValues(alpha: 0.5),
+              color: Colors.white.withValues(alpha: 0.35),
             ),
           ),
         ],
       ),
     );
+  }
+
+  String _fontLabel(double v) {
+    if ((v - 1.0).abs() < 0.01) return '小';
+    if ((v - 1.26).abs() < 0.01) return '大';
+    return '标准';
+  }
+
+  Widget _card(List<Widget> children) {
+    final items = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (i > 0) {
+        items.add(Container(height: 1, color: const Color(0x0FFFFFFF)));
+      }
+      items.add(children[i]);
+    }
+    return GlassPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
+      blur: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: items,
+      ),
+    );
+  }
+
+  Widget _row(String title,
+      {String? value, VoidCallback? onTap, Widget? trailing}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 15),
+        child: Row(
+          children: [
+            Text(title, style: const TextStyle(fontSize: 14.5)),
+            const Spacer(),
+            if (value != null)
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.white.withValues(alpha: 0.45),
+                    ),
+                  ),
+                ),
+              ),
+            if (trailing != null) trailing,
+            if (onTap != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Icon(Icons.chevron_right,
+                    size: 18, color: Colors.white.withValues(alpha: 0.3)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openFontDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('字号'),
+        content: _fontRow(),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('完成'),
+          ),
+        ],
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openOverlayDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('背景明暗'),
+        content: _overlayRow(),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('完成'),
+          ),
+        ],
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openKeyDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('API Key'),
+        content: TextField(
+          controller: _keyCtrl,
+          obscureText: true,
+          decoration: InputDecoration(
+            labelText: _hasKey ? '已保存（输入新的可替换）' : '填入 API Key',
+            hintText: 'sk-…',
+            isDense: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _hasKey
+                ? () async {
+                    await _clearKey();
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                  }
+                : null,
+            child: const Text('清空'),
+          ),
+          TextButton(
+            onPressed: () async {
+              await _saveKey();
+              if (ctx.mounted) Navigator.of(ctx).pop();
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openModelDialog() async {
+    var testing = false;
+    var result = '';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('模型'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: _modelCtrl,
+                decoration: const InputDecoration(
+                  labelText: '模型名（官方：deepseek-flash）',
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _baseCtrl,
+                decoration: const InputDecoration(
+                  labelText: '接口地址',
+                  isDense: true,
+                ),
+              ),
+              if (result.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    result,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: result.startsWith('连接成功')
+                          ? const Color(0xFF6FCF97)
+                          : Colors.white.withValues(alpha: 0.65),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: testing
+                  ? null
+                  : () async {
+                      setLocal(() {
+                        testing = true;
+                        result = '测试中…';
+                      });
+                      final r = await _test();
+                      if (ctx.mounted) {
+                        setLocal(() {
+                          testing = false;
+                          result = r;
+                        });
+                      }
+                    },
+              child: Text(testing ? '测试中…' : '测试连接'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('完成'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openSpeechDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('语音模型'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _modelName == null ? '未导入' : '当前：$_modelName',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.white.withValues(alpha: 0.6),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '导入官方大模型 vosk-model-cn-0.22.zip（约 1.3GB），解压后占 2GB 左右，'
+              '导入时别退出，几分钟。',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.5,
+                color: Colors.white.withValues(alpha: 0.4),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.maxFinite,
+              child: OutlinedButton.icon(
+                onPressed: _importing
+                    ? null
+                    : () async {
+                        Navigator.of(ctx).pop();
+                        await _importModel();
+                      },
+                icon: const Icon(Icons.memory_outlined, size: 18),
+                label:
+                    Text(_importing ? '导入中…' : '导入语音模型（.zip）'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.maxFinite,
+              child: OutlinedButton.icon(
+                onPressed: _cleaning
+                    ? null
+                    : () async {
+                        Navigator.of(ctx).pop();
+                        await _cleanupStorage();
+                      },
+                icon: const Icon(Icons.cleaning_services_outlined, size: 18),
+                label: Text(_cleaning ? '清理中…' : '清理旧模型与缓存'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   Future<void> _restoreBackup() async {
@@ -333,7 +528,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF141414),
+        backgroundColor: const Color(0xFF0E1620),
         title: const Text('覆盖本机数据？'),
         content: const Text('恢复会用备份里的内容替换现在这台手机上的记录、照片、评论和报告。做了就回不去，建议先导出一份当前的。'),
         actions: [
@@ -437,7 +632,7 @@ class _SettingsPageState extends State<SettingsPage> {
     await showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF141414),
+        backgroundColor: const Color(0xFF0E1620),
         title: Text(title, style: const TextStyle(fontSize: 15)),
         content: SizedBox(
           width: double.maxFinite,
@@ -479,7 +674,7 @@ class _SettingsPageState extends State<SettingsPage> {
     await showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF141414),
+        backgroundColor: const Color(0xFF0E1620),
         title: const Text('今天的日报（预览）'),
         content: SingleChildScrollView(
           child: SelectableText(r.body,
@@ -496,10 +691,11 @@ class _SettingsPageState extends State<SettingsPage> {
   }
   Widget _section(String text) => Text(
         text,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: Colors.white.withValues(alpha: 0.7),
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 2,
+          color: Color(0xFF8FE3FF),
         ),
       );
 

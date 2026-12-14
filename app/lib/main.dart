@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'app_settings.dart';
 import 'services/asr_service.dart';
 import 'ui/pages/home_page.dart';
+import 'ui/widgets/ambient_background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +28,7 @@ class WhaleDiaryApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFF4FA3D1);
+    const accent = Color(0xFF58B4E0);
     return AnimatedBuilder(
       animation: Listenable.merge([
         AppSettings.fontScale,
@@ -44,15 +45,14 @@ class WhaleDiaryApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             brightness: Brightness.dark,
-            scaffoldBackgroundColor:
-                bg == null ? Colors.black : Colors.transparent,
+            scaffoldBackgroundColor: Colors.transparent,
             colorScheme: const ColorScheme.dark(
               primary: accent,
-              secondary: accent,
-              surface: Color(0xFF111111),
+              secondary: Color(0xFF8FE3FF),
+              surface: Color(0xFF101A24),
             ),
             appBarTheme: const AppBarTheme(
-              backgroundColor: Colors.black,
+              backgroundColor: Colors.transparent,
               elevation: 0,
               centerTitle: false,
             ),
@@ -60,6 +60,50 @@ class WhaleDiaryApp extends StatelessWidget {
               backgroundColor: Color(0xFF1E1E1E),
               contentTextStyle: TextStyle(color: Colors.white, fontSize: 13),
               behavior: SnackBarBehavior.floating,
+            ),
+            inputDecorationTheme: InputDecorationTheme(
+              filled: true,
+              fillColor: const Color(0x0DFFFFFF),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: Color(0x14FFFFFF)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: Color(0x14FFFFFF)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: Color(0x8858B4E0)),
+              ),
+              labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
+              hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
+            ),
+            dialogTheme: DialogThemeData(
+              backgroundColor: const Color(0xFF0E1620),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+            bottomSheetTheme: const BottomSheetThemeData(
+              backgroundColor: Color(0xFF0E1620),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+            ),
+            chipTheme: ChipThemeData(
+              backgroundColor: const Color(0x0DFFFFFF),
+              selectedColor: const Color(0x3358B4E0),
+              side: const BorderSide(color: Color(0x14FFFFFF)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99),
+              ),
+              labelStyle:
+                  const TextStyle(fontSize: 12, color: Color(0xFFCFE0EE)),
+            ),
+            textButtonTheme: TextButtonThemeData(
+              style:
+                  TextButton.styleFrom(foregroundColor: const Color(0xFF8FE3FF)),
             ),
             useMaterial3: true,
           ),
@@ -69,7 +113,14 @@ class WhaleDiaryApp extends StatelessWidget {
                   .copyWith(textScaler: TextScaler.linear(scale)),
               child: child!,
             );
-            if (bg == null) return scaled;
+            if (bg == null) {
+              return Stack(
+                children: [
+                  const Positioned.fill(child: AmbientBackground()),
+                  Positioned.fill(child: scaled),
+                ],
+              );
+            }
             return Stack(
               children: [
                 Positioned.fill(
