@@ -66,5 +66,5 @@ scripts/        构建脚本
 
 ## 许可
 
-GPL-3.0，见 [LICENSE](LICENSE)。
+MITNC-1.0，见 [LICENSE](LICENSE)。
 
