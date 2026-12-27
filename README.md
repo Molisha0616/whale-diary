@@ -4,7 +4,7 @@
 
 > 本项目由 **DeepSeek** 支持制作（AI 协助编码与设计）。Built with support from DeepSeek AI.
 
-- 版本：1.1.0（versionCode 2）
+- 版本：2.0.1（versionCode 13）
 - 平台：Android 6.0+（minSdk 23），当前正式包为 arm64
 - 技术：Flutter 3.29 / Dart 3.7；SQLite；Vosk 离线语音
 

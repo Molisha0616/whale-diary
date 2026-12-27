@@ -318,6 +318,17 @@ class AppDb {
     return rows.map(Entry.fromMap).toList();
   }
 
+  /// 某段日期里有哪些天归了条目（补生成报告时只看这些天，免得空跑接口）。
+  Future<List<String>> daysWithEntriesBetween(String start, String end) async {
+    final d = await db;
+    final rows = await d.rawQuery(
+      'SELECT DISTINCT day FROM entries WHERE day >= ? AND day <= ? '
+      'ORDER BY day ASC',
+      [start, end],
+    );
+    return rows.map((r) => r['day'] as String).toList();
+  }
+
   Future<List<EntryMedia>> mediaForEntryIds(List<int> ids) async {
     if (ids.isEmpty) return const [];
     final d = await db;
@@ -477,6 +488,15 @@ class AppDb {
     return d.insert('messages', m.toMap());
   }
 
+  /// 报告重生成时替换同标题的旧消息，避免消息栏里叠出两条相同日报。
+  Future<int> replaceReportMessage(AppMessage m) async {
+    final d = await db;
+    await d.delete('messages',
+        where: 'kind = ? AND title = ?',
+        whereArgs: [m.kind, m.title]);
+    return d.insert('messages', m.toMap());
+  }
+
   Future<List<AppMessage>> messages() async {
     final d = await db;
     final rows = await d.query('messages', orderBy: 'created_at DESC');
@@ -503,8 +523,6 @@ class AppDb {
     return rows.map((r) => r['day'] as String).toList();
   }
 }
-
-
 
 
 

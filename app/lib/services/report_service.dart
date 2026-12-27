@@ -35,6 +35,13 @@ class ReportService {
 
   /// level：1 日报 / 2 周报 / 3 月报 / 4 年报
   String _systemPrompt(int level, String periodWord) {
+    final heading = switch (level) {
+      1 => '今天干了什么',
+      2 => '这周干了什么',
+      3 => '这个月干了什么',
+      4 => '今年干了什么',
+      _ => '干了什么',
+    };
     final judgeRule = level == 1
         ? '   日报只判进步或原地，不判倒退。'
         : '''   倒退只有周报及以上才可以用，而且要满足：连续多日原地之后仍然没有变化。
@@ -43,7 +50,7 @@ class ReportService {
 
 结构四段，编号写下去，每段一个小标题：
 
-1 这周干了什么
+1 $heading
    按时间说，只写材料里有的。材料里带对话也写进去：他说了什么、怎么应的、后来接没接。
 
 2 判断
@@ -57,6 +64,12 @@ $judgeRule
 4 怎么改
    只给一条，先说改看法还是改做法，再写具体改什么。
    看法的问题写该换掉的那句，做法的问题写明天能做的那一件。
+
+时间口径：
+- 每行“写于”和“记录｜”后面的完整日期时间，是这个内容实际写下的时间（本地时间）。
+- “计划日”“写给”只是内容归到哪一天，不是写下的时间。
+- 旧计划、旧寄语、旧评论即使归到今天或这个周期，也要按写于时间说，不能写成当天或当周期新写的、新做的。评论的时间以评论行自己的时间为准。
+- 不确定就照抄材料里的写于时间，别把它算成别的时段。
 
 风格：
 - 像人说话，短句，不排比、不口号。
@@ -170,21 +183,31 @@ $judgeRule
   }
 
   // ── 材料拼装 ────────────────────────────────────────────
+  String _stamp(int ms) => DateFormat('yyyy-MM-dd HH:mm')
+      .format(DateTime.fromMillisecondsSinceEpoch(ms));
+
   String _entryLine(Entry e) {
-    final t = DateFormat('HH:mm')
-        .format(DateTime.fromMillisecondsSinceEpoch(e.createdAt));
-    final kind = switch (e.type) {
-      'plan' => '计划',
-      'message' => '寄语',
-      _ => '记录',
-    };
+    final written = _stamp(e.createdAt);
     final state = e.planState == null
         ? ''
         : (e.planState == 'done' ? '（已完成）' : '（未完成）');
-    return '[${e.day} $t][$kind$state] ${e.body}';
+    final head = switch (e.type) {
+      'plan' => '计划｜写于 $written｜计划日 ${e.day}$state',
+      'message' => '寄语｜写于 $written｜写给 ${e.day}$state',
+      _ => (e.day == written.substring(0, 10)
+          ? '记录｜$written'
+          : '记录｜写于 $written｜归日 ${e.day}'),
+    };
+    return '[$head] ${e.body}';
   }
 
   String _who(EntryComment c) => c.isFish ? '大肥鱼' : '他';
+
+  String _countLine(List<Entry> entries) {
+    int n(String type) => entries.where((e) => e.type == type).length;
+    return '共 ${entries.length} 条（记录 ${n('entry')}，'
+        '计划 ${n('plan')}，寄语 ${n('message')}）';
+  }
 
   /// 一条记录 + 它下面的对话
   Future<String> _entryWithComments(Entry e) async {
@@ -192,7 +215,7 @@ $judgeRule
     final cs = await AppDb.instance.commentsForEntry(e.id!);
     for (final c in cs) {
       sb.writeln();
-      sb.write('    └ ${_who(c)}：${c.body}');
+      sb.write('    └ ${_stamp(c.createdAt)} ${_who(c)}：${c.body}');
     }
     return sb.toString();
   }
@@ -204,7 +227,11 @@ $judgeRule
     final sb = StringBuffer('--- $label ---');
     for (final r in rows) {
       sb.writeln();
-      sb.write('[${r['period_start']}] ${r['body']}');
+      final periodStart = r['period_start'];
+      final periodEnd = r['period_end'];
+      final period =
+          periodStart == periodEnd ? '$periodStart' : '$periodStart ~ $periodEnd';
+      sb.write('[$period] ${r['body']}');
     }
     return sb.toString();
   }
@@ -287,7 +314,7 @@ $judgeRule
 
     final text = StringBuffer()
       ..writeln('日期：$dayKey')
-      ..writeln('记录条数：${entries.length}')
+      ..writeln('归到当天的条目：${_countLine(entries)}')
       ..writeln('---');
     for (final e in entries) {
       text.writeln(await _entryWithComments(e));
@@ -326,7 +353,7 @@ $judgeRule
         'sig:daily:$dayKey',
         await AppDb.instance.daySignature(dayKey),
       );
-      await AppDb.instance.insertMessage(AppMessage(
+      await AppDb.instance.replaceReportMessage(AppMessage(
         createdAt: DateTime.now().millisecondsSinceEpoch,
         kind: 'daily',
         title: '$dayKey 日报',
@@ -354,7 +381,7 @@ $judgeRule
 
     final text = StringBuffer()
       ..writeln('周期：$startKey ~ $endKey')
-      ..writeln('记录条数：${entries.length}')
+      ..writeln('归到这个周期的条目：${_countLine(entries)}')
       ..writeln('--- 本周记录 ---');
     for (final e in entries) {
       text.writeln(await _entryWithComments(e));
@@ -383,7 +410,7 @@ $judgeRule
         body: result.body,
         model: null,
       );
-      await AppDb.instance.insertMessage(AppMessage(
+      await AppDb.instance.replaceReportMessage(AppMessage(
         createdAt: DateTime.now().millisecondsSinceEpoch,
         kind: 'weekly',
         title: '$startKey ~ $endKey 周报',
@@ -442,7 +469,7 @@ $periodText
 $notes
 ---
 先别写报告。先给我三到五条结论，每条一两句，直接下判断（这段时间到底在往哪走）。
-每条结论之后另起一行，写：核实：2026-01-01
+每条结论之后另起一行，写：核实：YYYY-MM-DD（换成材料里真实存在的一天）
 日期最多 $maxDays 个，必须是上面材料里出现过的日子，一行只写一个日期。
 ''',
       },
@@ -511,7 +538,7 @@ $material
         body: result.body,
         model: null,
       );
-      await AppDb.instance.insertMessage(AppMessage(
+      await AppDb.instance.replaceReportMessage(AppMessage(
         createdAt: DateTime.now().millisecondsSinceEpoch,
         kind: 'monthly',
         title: '$year年$month月 月报',
@@ -550,7 +577,7 @@ $material
         body: result.body,
         model: null,
       );
-      await AppDb.instance.insertMessage(AppMessage(
+      await AppDb.instance.replaceReportMessage(AppMessage(
         createdAt: DateTime.now().millisecondsSinceEpoch,
         kind: 'yearly',
         title: '$year 年报',

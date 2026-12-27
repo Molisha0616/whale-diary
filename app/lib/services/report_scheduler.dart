@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/intl.dart';
 
@@ -32,53 +33,107 @@ class ReportScheduler {
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    final earliest = await AppDb.instance.earliestDay();
+    if (earliest == null) return;
+    final earliestDate = DateTime.parse(earliest);
 
-    // 日报：最近两天，过了次日 01:05 就检查一次。
-    // 没生成过 → 生成；生成过但那天又添了记录（指纹变了）→ 重生成。
-    for (var i = 1; i <= 2; i++) {
-      final day = today.subtract(Duration(days: i));
-      final readyAt = day.add(const Duration(days: 1, hours: 1, minutes: 5));
+    // 日报：从最早有记录的一天开始补，不再只回看最近两天。
+    // 没生成过 → 生成；生成过但指纹变了 → 重生成。
+    final days = await AppDb.instance.daysWithEntriesBetween(
+      earliest,
+      _key(today.subtract(const Duration(days: 1))),
+    );
+    for (final dayKey in days) {
+      final day = DateTime.parse(dayKey);
+      final readyAt = DateTime(day.year, day.month, day.day + 1, 1, 5);
       if (now.isBefore(readyAt)) continue;
-      final key = _key(day);
-      final existing = await AppDb.instance.reportFor('daily', key);
-      final sig = await AppDb.instance.daySignature(key);
-      final lastSig = await AppDb.instance.getSetting('sig:daily:$key');
-      // 老版本生成的日报没有指纹，也当作过期，重新生成一次
-      final stale = existing != null && (lastSig == null || lastSig != sig);
+      final existing = await AppDb.instance.reportFor('daily', dayKey);
+      final sig = await AppDb.instance.daySignature(dayKey);
+      final lastSig = await AppDb.instance.getSetting('sig:daily:$dayKey');
+      final stale =
+          existing != null && !_signatureMatches(lastSig, sig);
       if (existing == null || stale) {
-        await ReportService.instance.generateDaily(day);
+        final r = await ReportService.instance.generateDaily(day);
+        if (!r.ok) {
+          debugPrint('REPORT catch-up daily $dayKey failed: ${r.body}');
+        }
       }
     }
 
-    // 周报：上周一 ~ 上周日，本周一 01:05 后可生成
-    final monday = today.subtract(Duration(days: now.weekday - 1));
-    final lastMonday = monday.subtract(const Duration(days: 7));
-    final weeklyReady = monday.add(const Duration(hours: 1, minutes: 5));
-    if (!now.isBefore(weeklyReady)) {
-      final existing = await AppDb.instance.reportFor('weekly', _key(lastMonday));
-      if (existing == null) {
-        await ReportService.instance.generateWeekly(lastMonday);
+    // 周报：补所有已结束、有记录但没有周报的周。
+    var monday = earliestDate.subtract(
+      Duration(days: earliestDate.weekday - 1),
+    );
+    final thisMonday =
+        today.subtract(Duration(days: today.weekday - 1));
+    while (monday.isBefore(thisMonday)) {
+      final sunday = monday.add(const Duration(days: 6));
+      final readyAt = DateTime(sunday.year, sunday.month, sunday.day + 1, 1, 5);
+      if (!now.isBefore(readyAt)) {
+        final startKey = _key(monday);
+        final entries = await AppDb.instance.entriesBetween(
+          startKey,
+          _key(sunday),
+        );
+        if (entries.isNotEmpty &&
+            await AppDb.instance.reportFor('weekly', startKey) == null) {
+          final r = await ReportService.instance.generateWeekly(monday);
+          if (!r.ok) {
+            debugPrint('REPORT catch-up weekly $startKey failed: ${r.body}');
+          }
+        }
       }
+      monday = monday.add(const Duration(days: 7));
     }
 
-    // 月报：上个月，本月 1 号 01:05 后可生成
-    final firstThisMonth = DateTime(now.year, now.month, 1);
-    final monthlyReady = firstThisMonth.add(const Duration(hours: 1, minutes: 5));
-    if (!now.isBefore(monthlyReady)) {
-      final lastMonth = DateTime(now.year, now.month - 1, 1);
-      final existing =
-          await AppDb.instance.reportFor('monthly', _key(lastMonth));
-      if (existing == null) {
-        await ReportService.instance
-            .generateMonthly(lastMonth.year, lastMonth.month);
+    // 月报：补所有已经过完、有记录但没有月报的月份。
+    var month = DateTime(earliestDate.year, earliestDate.month, 1);
+    while (month.isBefore(DateTime(now.year, now.month, 1))) {
+      final nextMonth = DateTime(month.year, month.month + 1, 1);
+      final readyAt = nextMonth.add(const Duration(hours: 1, minutes: 5));
+      if (!now.isBefore(readyAt)) {
+        final startKey = _key(month);
+        final entries = await AppDb.instance.entriesBetween(
+          startKey,
+          _key(nextMonth.subtract(const Duration(days: 1))),
+        );
+        if (entries.isNotEmpty &&
+            await AppDb.instance.reportFor('monthly', startKey) == null) {
+          final r = await ReportService.instance
+              .generateMonthly(month.year, month.month);
+          if (!r.ok) {
+            debugPrint('REPORT catch-up monthly $startKey failed: ${r.body}');
+          }
+        }
       }
+      month = nextMonth;
     }
 
-    // 年报：去年，今年 1 月 1 日后可生成
-    final lastYear = now.year - 1;
-    final existing = await AppDb.instance.reportFor('yearly', '$lastYear-01-01');
-    if (existing == null) {
-      await ReportService.instance.generateYearly(lastYear);
+    // 年报：补所有已经过完、有记录但没有年报的年份。
+    for (var year = earliestDate.year; year < now.year; year++) {
+      final readyAt = DateTime(year + 1, 1, 1, 1, 5);
+      if (now.isBefore(readyAt)) continue;
+      final entries = await AppDb.instance.entriesBetween(
+        '$year-01-01',
+        '$year-12-31',
+      );
+      if (entries.isEmpty) continue;
+      final startKey = '$year-01-01';
+      if (await AppDb.instance.reportFor('yearly', startKey) == null) {
+        final r = await ReportService.instance.generateYearly(year);
+        if (!r.ok) {
+          debugPrint('REPORT catch-up yearly $year failed: ${r.body}');
+        }
+      }
     }
+  }
+
+  /// v1.1.1 的日报指纹含评论数，格式是“条数:最大id:评论数”；
+  /// 1.2.1 起评论不算，只看前两段。老指纹按前两段核对，避免误判过期。
+  static bool _signatureMatches(String? saved, String current) {
+    if (saved == null) return false;
+    if (saved == current) return true;
+    final parts = saved.split(':');
+    return parts.length == 3 && '${parts[0]}:${parts[1]}' == current;
   }
 }
